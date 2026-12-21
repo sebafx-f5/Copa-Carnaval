@@ -29,6 +29,9 @@ function tmAction(c,k,a){
  else if(a==='end'&&t.ph==='play')n=Object.assign({},t,{e:Math.min(tmMin(c,k),HALF+t.ex),ph:'end'});
  if(!n)return;
  S[c].tm[k]=n;save(c);render()}
+function tmRow(c,k){
+ if(tmState(c,k).ph==='idle')return '';
+ return '<span class="tmc c2e" data-c="'+c+'" data-tmc="'+k+'">'+tmLabel(c,k)+'</span>'}
 function tmControls(c,k){
  const t=tmState(c,k);
  let h='<span class="tmc" data-c="'+c+'" data-tmc="'+k+'">'+tmLabel(c,k)+'</span>';
@@ -110,7 +113,7 @@ function groupBlock(c,g){
    h+='<div class="m"><span class="dy">Día '+(m+1)+'</span><span class="a">'+lg(c,g*3+p[0])+esc(d.t[g*3+p[0]])+'</span>'+
    '<input class="sc" type="number" min="0" max="99" inputmode="numeric" aria-label="Goles local" value="'+r[0]+'" data-r="'+g+'-'+m+'" data-s="0">'+
    '<input class="sc" type="number" min="0" max="99" inputmode="numeric" aria-label="Goles visitante" value="'+r[1]+'" data-r="'+g+'-'+m+'" data-s="1">'+
-   '<span>'+lg(c,g*3+p[1])+esc(d.t[g*3+p[1]])+'</span>'+gsRow(c,g+'-'+m,g*3+p[0],g*3+p[1])+'</div>'});
+   '<span>'+lg(c,g*3+p[1])+esc(d.t[g*3+p[1]])+'</span>'+gsRow(c,g+'-'+m,g*3+p[0],g*3+p[1])+tmRow(c,g+'-'+m)+'</div>'});
   return h+'</div></div>'}
 function koMatch(c,id,title,big){
   const p=parts(c,id),r=S[c].k[id]||['',''],w=win(c,id),ok=p[0].i!=null&&p[1].i!=null;

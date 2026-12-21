@@ -73,6 +73,7 @@ img.lg{border-radius:0;background:none;object-fit:contain}
 .mn{min-width:32px}
 .rk{margin:0;min-width:24px}
 .mu{color:var(--mute)}
+.tmc{font-size:13px;font-weight:700;color:var(--y);white-space:nowrap}
 .dn{font-size:20px;color:var(--mute);font-weight:600}
 .cb{font-size:22px}
 .sl{font-size:20px;font-weight:700;margin:0}

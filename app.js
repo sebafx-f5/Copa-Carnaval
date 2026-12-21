@@ -1,7 +1,7 @@
 const SB_URL='https://wiqfibqjnhfclggjoupb.supabase.co';
 const SB_KEY='sb_publishable_SDuSirqFDyyhjgFR-2eCrw_DxN_QN85';
 const db=window.supabase.createClient(SB_URL,SB_KEY);
-const CATS=[{id:'ma',n:'Fútbol 11 Masculino División I',g:4},{id:'mb',n:'Fútbol 11 Masculino División II',g:2},{id:'f',n:'Fútbol 6 Femenino Libre',g:2},{id:'p',n:'Fútbol 6 Femenino Promocional',g:2}];
+const CATS=[{id:'ma',n:'Fútbol 11 Masc. División I',g:4},{id:'mb',n:'Fútbol 11 Masc. División II',g:2},{id:'f',n:'Fútbol 6 Fem. Libre',g:2},{id:'p',n:'Fútbol 6 Fem. Promocional',g:2}];
 const ng=c=>CATS.find(x=>x.id===c).g;
 const L='ABCD',PAIRS=[[0,1],[0,2],[1,2]];
 const QF=[[[0,0],[1,1]],[[1,0],[0,1]],[[2,0],[3,1]],[[3,0],[2,1]]];

@@ -18,7 +18,7 @@ const cleanMin=v=>{const n=parseInt(v,10);return n>=1&&n<=200?String(n):''};
 const HALF=30;
 function tmState(c,k){return S[c].tm[k]||{h:1,ph:'idle',s:0,e:0,ex:0}}
 function tmMin(c,k){const t=tmState(c,k);return t.ph==='play'?t.e+(Date.now()-t.s)/60000:t.e}
-function tmLabel(c,k){const t=tmState(c,k);if(t.ph==='idle')return '';if(t.ph==='end')return 'Finalizado';if(t.ph==='ht')return 'Entretiempo';const m=Math.min(Math.floor(tmMin(c,k))+1,HALF+t.ex);return (t.h===1?'1T ':'2T ')+(m>HALF?HALF+'+'+(m-HALF):m)+'’'}
+function tmLabel(c,k){const t=tmState(c,k);if(t.ph==='idle')return '';if(t.ph==='end')return 'Finalizado';if(t.ph==='ht')return 'Entretiempo';const m=Math.min(Math.floor(tmMin(c,k))+1,HALF+t.ex);return 'En juego · '+(t.h===1?'1T ':'2T ')+(m>HALF?HALF+'+'+(m-HALF):m)+'’'}
 function tmGoalMin(c,k){const t=tmState(c,k);return{hf:t.h,min:String(Math.min(Math.floor(tmMin(c,k))+1,HALF+t.ex))}}
 const gmin=x=>{if(!x.min)return '';const n=+x.min,lab=n>HALF?HALF+'+'+(n-HALF):String(n);return (x.hf?x.hf+'T ':'')+lab+'’'};
 function tmAction(c,k,a){

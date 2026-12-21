@@ -9,7 +9,7 @@ const SF=[['qf0','qf2'],['qf1','qf3']];
 const SF2=[[[0,0],[1,1]],[[1,0],[0,1]]];
 const MAX_NAME=30,MAX_PLAYER=40,MAX_LOGO_BYTES=5*1024*1024,MAX_LOGO_CHARS=200000;
 let S,view='ma',session=null,listo=false;
-function fresh(){const o={};CATS.forEach(c=>{o[c.id]={t:Array.from({length:c.g*3},(_,i)=>'Equipo '+L[Math.floor(i/3)]+(i%3+1)),r:{},k:{},l:{},go:[],tm:{}}});return o}
+function fresh(){const o={};CATS.forEach(c=>{o[c.id]={t:Array.from({length:c.g*3},(_,i)=>'Equipo '+L[Math.floor(i/3)]+(i%3+1)),r:{},k:{},l:{},go:[],tm:{},hr:{}}});return o}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cleanScore=v=>{const s=String(v??'').trim();return/^\d{1,2}$/.test(s)?String(+s):''};
 const cleanName=(v,fb)=>String(v??'').trim().slice(0,MAX_NAME)||fb;
@@ -29,6 +29,8 @@ function tmAction(c,k,a){
  else if(a==='end'&&t.ph==='play')n=Object.assign({},t,{e:Math.min(tmMin(c,k),HALF+t.ex),ph:'end'});
  if(!n)return;
  S[c].tm[k]=n;save(c);render()}
+function koTxt(c,id){const r=S[c].k[id];if(!played(r))return '';const pn=S[c].k[id+'pn'];return r[0]+' - '+r[1]+(+r[0]===+r[1]&&Array.isArray(pn)&&played(pn)?' (pen. '+pn[0]+' - '+pn[1]+')':'')}
+function hrTxt(hr){return (hr&&hr.h?hr.h+' hs':'Horario a definir')+(hr&&hr.c?' · '+esc(hr.c):'')+' · '}
 function tmRow(c,k){
  if(tmState(c,k).ph==='idle')return '';
  return '<span class="tmc c2e" data-c="'+c+'" data-tmc="'+k+'">'+tmLabel(c,k)+'</span>'}
@@ -52,6 +54,7 @@ function sanitize(){
   d.r=cleanRes(d.r);d.k=cleanRes(d.k);
   const l={};if(d.l&&typeof d.l==='object')Object.keys(d.l).forEach(i=>{const u=cleanLogo(d.l[i]);if(u&&+i>=0&&+i<n)l[i]=u});d.l=l;
   const tmIn=d.tm;d.tm={};if(tmIn&&typeof tmIn==='object')Object.keys(tmIn).forEach(k=>{if(!/^[a-z0-9-]{1,12}$/.test(k))return;const v=tmIn[k]||{};d.tm[k]={h:v.h===2?2:1,ph:['idle','play','ht','end'].includes(v.ph)?v.ph:'idle',s:+v.s||0,e:Math.min(Math.max(+v.e||0,0),300),ex:Math.min(Math.max(parseInt(v.ex,10)||0,0),15)}});
+  const hrIn=d.hr;d.hr={};if(hrIn&&typeof hrIn==='object')Object.keys(hrIn).forEach(k=>{if(!/^[a-z0-9-]{1,12}$/.test(k))return;const v=hrIn[k]||{};d.hr[k]={h:/^\d{2}:\d{2}$/.test(v.h)?v.h:'',c:String(v.c??'').trim().slice(0,20)}});
   d.go=(Array.isArray(d.go)?d.go:[]).filter(g=>g&&typeof g.m==='string'&&/^[a-z0-9-]{1,12}$/.test(g.m)&&Number.isInteger(+g.t)&&+g.t>=0&&+g.t<n&&String(g.p??'').trim()).map(g=>({m:g.m,t:+g.t,p:String(g.p).trim().slice(0,MAX_PLAYER),min:cleanMin(g.min),hf:g.hf===1||g.hf===2?g.hf:0}));
  });
 }
@@ -95,6 +98,7 @@ function win(c,id){
   const p=parts(c,id);if(p[0].i==null||p[1].i==null)return null;
   const r=S[c].k[id];if(!played(r))return null;
   if(+r[0]>+r[1])return p[0].i;if(+r[0]<+r[1])return p[1].i;
+  const pn=S[c].k[id+'pn'];if(Array.isArray(pn)&&played(pn)&&+pn[0]!==+pn[1])return +pn[0]>+pn[1]?p[0].i:p[1].i;
   const pen=S[c].k[id+'p'];return pen==='0'?p[0].i:pen==='1'?p[1].i:null}
 const lg=(c,i)=>{const u=cleanLogo(S[c].l[i]);return u?'<img class="lg" alt="" src="'+u+'">':'<span class="lg">'+esc((S[c].t[i]||'?').replace(/^Equipo\s*/,'').slice(0,2))+'</span>'};
 const tn=(c,p)=>p.i!=null?lg(c,p.i)+esc(S[c].t[p.i]):'<em>'+esc(p.l)+'</em>';
@@ -119,8 +123,8 @@ function koMatch(c,id,title,big){
   const p=parts(c,id),r=S[c].k[id]||['',''],w=win(c,id),ok=p[0].i!=null&&p[1].i!=null;
   const row=(k)=>'<div class="r"><span class="'+(w!=null&&w===p[k].i?'win':'')+'">'+tn(c,p[k])+'</span><input class="sc" type="number" min="0" max="99" inputmode="numeric" '+(ok?'':'disabled')+' aria-label="Goles" value="'+r[k]+'" data-k="'+id+'" data-s="'+k+'"></div>'+(ok&&gs(c,id,p[k].i)?'<div class="gs">'+gs(c,id,p[k].i)+'</div>':'');
   let h='<div class="mt'+(big?' champ':'')+'">'+(big?'<div class="d">Final</div>':'')+row(0)+row(1)+(ok&&isAdm()?'<button class="lk" data-gl="'+id+'">+ Cargar goleadores</button>':'');
-  if(ok&&played(r)&&+r[0]===+r[1]){const pv=S[c].k[id+'p'];
-   h+='<div class="pen">Penales, gana: <select data-p="'+id+'"><option value="">Elegir</option><option value="0"'+(pv==='0'?' selected':'')+'>'+esc(S[c].t[p[0].i])+'</option><option value="1"'+(pv==='1'?' selected':'')+'>'+esc(S[c].t[p[1].i])+'</option></select></div>'}
+  if(ok&&played(r)&&+r[0]===+r[1]){const pn=S[c].k[id+'pn']||['',''];
+   h+='<div class="pen">Penales: <input class="sc" type="number" min="0" max="99" inputmode="numeric" aria-label="Penales local" value="'+pn[0]+'" data-kp="'+id+'" data-s="0"> - <input class="sc" type="number" min="0" max="99" inputmode="numeric" aria-label="Penales visitante" value="'+pn[1]+'" data-kp="'+id+'" data-s="1"></div>'}
   return h+'</div>'}
 function catView(c){
   const n=ng(c),cat=CATS.find(x=>x.id===c);
@@ -135,13 +139,13 @@ function catView(c){
 function calView(){
   const days=[[],[],[],[],[],[]],nm=['Fase de grupos, fecha 1','Fase de grupos, fecha 2','Fase de grupos, fecha 3','Cuartos de final','Semifinales','Finales'];
   CATS.forEach(cat=>{const c=cat.id,d=S[c];
-   for(let g=0;g<cat.g;g++)PAIRS.forEach((p,m)=>{const r=d.r[g+'-'+m];days[m].push({cat:cat.n,tag:'Grupo '+L[g],a:esc(d.t[g*3+p[0]]),b:esc(d.t[g*3+p[1]]),sc:played(r)?r[0]+' - '+r[1]:'',c,k:g+'-'+m})});
-   const add=(day,id,tag)=>{const p=parts(c,id),r=d.k[id];days[day].push({cat:cat.n,tag,a:tn(c,p[0]),b:tn(c,p[1]),sc:played(r)?r[0]+' - '+r[1]:'',c,k:id})};
+   for(let g=0;g<cat.g;g++)PAIRS.forEach((p,m)=>{const r=d.r[g+'-'+m];days[m].push({cat:cat.n,tag:'Grupo '+L[g],a:esc(d.t[g*3+p[0]]),b:esc(d.t[g*3+p[1]]),sc:played(r)?r[0]+' - '+r[1]:'',c,k:g+'-'+m,hr:S[c].hr[g+'-'+m]})});
+   const add=(day,id,tag)=>{const p=parts(c,id),r=d.k[id];days[day].push({cat:cat.n,tag,a:tn(c,p[0]),b:tn(c,p[1]),sc:koTxt(c,id),c,k:id,hr:S[c].hr[id]})};
    if(cat.g===4)for(let i=0;i<4;i++)add(3,'qf'+i,'CF'+(i+1));
    add(4,'sf0','SF1');add(4,'sf1','SF2');add(5,'fin','Final')});
   let h='<h2 class="d">Calendario</h2><p class="sub">Cada grupo juega un partido por día y un equipo descansa.</p>';
-  days.forEach((x,i)=>{h+='<h3 class="d">Día '+(i+1)+' <span class="dn">'+nm[i]+'</span></h3><div class="cal">';
-   x.forEach(m=>h+='<div class="row"><span class="t">'+m.cat+', '+m.tag+'</span><span>'+m.a+' <span class="mu">vs</span> '+m.b+'</span><b>'+m.sc+'</b>'+(m.k?'<span class="tmc" data-c="'+m.c+'" data-tmc="'+m.k+'">'+tmLabel(m.c,m.k)+'</span>':'')+'</div>');
+  days.forEach((x,i)=>{x.sort((a,b)=>((a.hr&&a.hr.h)||'99:99').localeCompare((b.hr&&b.hr.h)||'99:99')||((a.hr&&a.hr.c)||'').localeCompare((b.hr&&b.hr.c)||''));h+='<h3 class="d">Día '+(i+1)+' <span class="dn">'+nm[i]+'</span></h3><div class="cal">';
+   x.forEach(m=>h+='<div class="row"><span class="t">'+hrTxt(m.hr)+m.cat+', '+m.tag+'</span><span>'+m.a+' <span class="mu">vs</span> '+m.b+'</span><b>'+m.sc+'</b>'+(m.k?'<span class="tmc" data-c="'+m.c+'" data-tmc="'+m.k+'">'+tmLabel(m.c,m.k)+'</span>':'')+'</div>');
    h+='</div>'});
   return h}
 function stageDone(i){
@@ -178,6 +182,7 @@ function panelView(){
   h+='<h3 class="d">Goles</h3><div class="fm"><select data-pm aria-label="Partido">'+ms.map(x=>'<option value="'+x.key+'"'+(x.key===pm?' selected':'')+'>'+esc(x.label)+': '+esc(T[x.a])+' vs '+esc(T[x.b])+'</option>').join('')+'</select></div>';
   h+='<p class="sl">'+lg(c,m.a)+esc(T[m.a])+' '+(played(r)?r[0]+' - '+r[1]:'vs')+' '+lg(c,m.b)+esc(T[m.b])+'</p>';
   h+='<div class="fm">'+tmControls(c,pm)+'</div>';
+  h+='<div class="fm"><label class="dy">Hora <input type="time" class="mi" value="'+((S[c].hr[pm]||{}).h||'')+'" data-hr="'+pm+'" data-f="h"></label><label class="dy">Cancha <input maxlength="20" value="'+esc((S[c].hr[pm]||{}).c||'')+'" data-hr="'+pm+'" data-f="c"></label></div>';
   h+='<div class="fm"><select id="gt" aria-label="Equipo"><option value="'+m.a+'">'+esc(T[m.a])+'</option><option value="'+m.b+'">'+esc(T[m.b])+'</option></select><input id="gp" maxlength="'+MAX_PLAYER+'" placeholder="Jugador" aria-label="Jugador"><input id="gm" class="mi" type="number" min="1" max="200" placeholder="Min" aria-label="Minuto"><button class="btn" data-add>Agregar gol</button></div>';
   gl.forEach(g=>h+='<div class="gl"><span class="dy mn">'+gmin(g)+'</span><span>'+esc(g.p)+'</span><span class="dy">'+esc(T[g.t])+'</span><button data-del="'+g.i+'">Quitar</button></div>');
   return h+'<p class="sub">El resultado del partido se calcula con los goles cargados.</p>'}
@@ -223,6 +228,8 @@ document.addEventListener('change',e=>{
   if(t.dataset.pc!==undefined){pc=t.value;pm='';render();return}
   if(t.dataset.pm!==undefined){pm=t.value;render();return}
   if(t.dataset.ex!==undefined){const k=t.dataset.ex,o=S[pc].tm[k]||{h:1,ph:'idle',s:0,e:0,ex:0};S[pc].tm[k]=Object.assign({},o,{ex:Math.min(Math.max(parseInt(t.value,10)||0,0),15)});save(pc);render();return}
+  if(t.dataset.hr!==undefined){const k=t.dataset.hr,o=S[pc].hr[k]||{},v=t.dataset.f==='h'?(/^\d{2}:\d{2}$/.test(t.value)?t.value:''):String(t.value).trim().slice(0,20);S[pc].hr[k]=Object.assign({},o,{[t.dataset.f]:v});save(pc);render();return}
+  if(t.dataset.kp!==undefined){const key=t.dataset.kp+'pn',r=S[c].k[key]||['',''];r[+t.dataset.s]=cleanScore(t.value);S[c].k[key]=r;save(c);render();return}
   if(t.dataset.r!==undefined){const r=S[c].r[t.dataset.r]||['',''];r[+t.dataset.s]=cleanScore(t.value);S[c].r[t.dataset.r]=r}
   else if(t.dataset.k!==undefined){const r=S[c].k[t.dataset.k]||['',''];r[+t.dataset.s]=cleanScore(t.value);S[c].k[t.dataset.k]=r}
   else if(t.dataset.p!==undefined)S[c].k[t.dataset.p+'p']=t.value==='0'||t.value==='1'?t.value:'';

@@ -9,7 +9,7 @@ const SF=[['qf0','qf2'],['qf1','qf3']];
 const SF2=[[[0,0],[1,1]],[[1,0],[0,1]]];
 const MAX_NAME=30,MAX_PLAYER=40,MAX_LOGO_BYTES=5*1024*1024,MAX_LOGO_CHARS=200000;
 let S,view='ma',session=null,listo=false;
-function fresh(){const o={};CATS.forEach(c=>{o[c.id]={t:Array.from({length:c.g*3},(_,i)=>'Equipo '+L[Math.floor(i/3)]+(i%3+1)),r:{},k:{},l:{},go:[],tm:{},hr:{}}});return o}
+function fresh(){const o={};CATS.forEach(c=>{o[c.id]={t:Array.from({length:c.g*3+(c.id==='mb'?2:0)},(_,i)=>i<c.g*3?'Equipo '+L[Math.floor(i/3)]+(i%3+1):'Ascenso '+(i-c.g*3+1)),r:{},k:{},l:{},go:[],tm:{},hr:{}}});return o}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cleanScore=v=>{const s=String(v??'').trim();return/^\d{1,2}$/.test(s)?String(+s):''};
 const cleanName=(v,fb)=>String(v??'').trim().slice(0,MAX_NAME)||fb;
@@ -49,7 +49,7 @@ const cleanRes=o=>{const out={};if(o&&typeof o==='object')Object.keys(o).forEach
 function sanitize(){
  const f=fresh();
  CATS.forEach(c=>{
-  const d=S[c.id]=S[c.id]&&typeof S[c.id]==='object'?S[c.id]:f[c.id],n=c.g*3;
+  const d=S[c.id]=S[c.id]&&typeof S[c.id]==='object'?S[c.id]:f[c.id],n=f[c.id].t.length;
   d.t=f[c.id].t.map((x,i)=>cleanName(Array.isArray(d.t)?d.t[i]:'',x));
   d.r=cleanRes(d.r);d.k=cleanRes(d.k);
   const l={};if(d.l&&typeof d.l==='object')Object.keys(d.l).forEach(i=>{const u=cleanLogo(d.l[i]);if(u&&+i>=0&&+i<n)l[i]=u});d.l=l;
@@ -90,6 +90,7 @@ function stand(c,g){
   return{rows,done:n===3}}
 function slot(c,[g,pos]){const s=stand(c,g);return s.done?{i:s.rows[pos].i,l:null}:{i:null,l:(pos+1)+'º Grupo '+L[g]}}
 function parts(c,id){
+  if(c==='mb'&&id[0]==='p'){const i=+id[2];return[slot(c,[i,2]),{i:6+i,l:null}]}
   if(id[0]==='q'){const m=QF[+id[2]];return[slot(c,m[0]),slot(c,m[1])]}
   if(id[0]==='s'&&ng(c)===2){const m=SF2[+id[2]];return[slot(c,m[0]),slot(c,m[1])]}
   if(id[0]==='s'){return SF[+id[2]].map(x=>({i:win(c,x),l:'Ganador CF'+(+x[2]+1)}))}
@@ -125,13 +126,14 @@ function koMatch(c,id,title,big){
   let h='<div class="mt'+(big?' champ':'')+'">'+(big?'<div class="d">Final</div>':'')+row(0)+row(1)+(ok&&isAdm()?'<button class="lk" data-gl="'+id+'">+ Cargar goleadores</button>':'');
   if(ok&&played(r)&&+r[0]===+r[1]){const pn=S[c].k[id+'pn']||['',''];
    h+='<div class="pen">Penales: <input class="sc" type="number" min="0" max="99" inputmode="numeric" aria-label="Penales local" value="'+pn[0]+'" data-kp="'+id+'" data-s="0"> - <input class="sc" type="number" min="0" max="99" inputmode="numeric" aria-label="Penales visitante" value="'+pn[1]+'" data-kp="'+id+'" data-s="1"></div>'}
-  return h+'</div>'}
+  return h+(id[0]==='p'&&w!=null?'<div class="gs">'+(w>=6?'Asciende':'Se queda en División II')+'</div>':'')+'</div>'}
 function catView(c){
   const n=ng(c),cat=CATS.find(x=>x.id===c);
   let h='<h2 class="d">'+cat.n+'</h2><p class="sub">'+(c==='f'||c==='p'?'Fútbol 6 femenino':'Fútbol 11 masculino')+'. '+n+' grupos de 3 equipos. Clasifican los dos primeros.</p><h3 class="d">Fase de grupos</h3><div class="groups">';
   for(let g=0;g<n;g++)h+=groupBlock(c,g);
   h+='</div><h3 class="d">Fase final</h3><div class="br">';
   if(n===4){h+='<div class="col"><small>Cuartos de final, día 4</small>';for(let i=0;i<4;i++)h+=koMatch(c,'qf'+i);h+='</div>'}
+  if(c==='mb')h+='<div class="col"><small>Promoción, fecha a definir</small>'+koMatch(c,'pr0')+koMatch(c,'pr1')+'</div>';
   h+='<div class="col"><small>Semifinales, día 5</small>'+koMatch(c,'sf0')+koMatch(c,'sf1')+'</div>';
   h+='<div class="col"><small>Final, día 6</small>'+koMatch(c,'fin','',true);
   const ch=win(c,'fin');if(ch!=null)h+='<div class="mt champ"><div class="d">Campeón</div><b class="cb">'+esc(S[c].t[ch])+'</b></div>';
@@ -147,6 +149,7 @@ function calView(){
   days.forEach((x,i)=>{x.sort((a,b)=>((a.hr&&a.hr.h)||'99:99').localeCompare((b.hr&&b.hr.h)||'99:99')||((a.hr&&a.hr.c)||'').localeCompare((b.hr&&b.hr.c)||''));h+='<h3 class="d">Día '+(i+1)+' <span class="dn">'+nm[i]+'</span></h3><div class="cal">';
    x.forEach(m=>h+='<div class="row"><span class="t">'+hrTxt(m.hr)+m.cat+', '+m.tag+'</span><span>'+m.a+' <span class="mu">vs</span> '+m.b+'</span><b>'+m.sc+'</b>'+(m.k?'<span class="tmc" data-c="'+m.c+'" data-tmc="'+m.k+'">'+tmLabel(m.c,m.k)+'</span>':'')+'</div>');
    h+='</div>'});
+  if(S.mb.t.length>6){h+='<h3 class="d">Promoción <span class="dn">fecha a definir</span></h3><div class="cal">';[0,1].forEach(i=>{const id='pr'+i,p=parts('mb',id);h+='<div class="row"><span class="t">'+hrTxt(S.mb.hr[id])+'Fútbol 11 Masc. División II, Promoción</span><span>'+tn('mb',p[0])+' <span class="mu">vs</span> '+tn('mb',p[1])+'</span><b>'+koTxt('mb',id)+'</b><span class="tmc" data-c="mb" data-tmc="'+id+'">'+tmLabel('mb',id)+'</span></div>'});h+='</div>'}
   return h}
 function stageDone(i){
   if(i<3)return CATS.every(c=>{for(let g=0;g<c.g;g++)if(!played(S[c.id].r[g+'-'+i]))return false;return true});
@@ -156,7 +159,7 @@ let pc='ma',pm='',upIdx=0;
 function matchList(c){
   const o=[];
   for(let g=0;g<ng(c);g++)PAIRS.forEach((p,m)=>o.push({key:g+'-'+m,label:'Grupo '+L[g]+', día '+(m+1),a:g*3+p[0],b:g*3+p[1]}));
-  (ng(c)===4?['qf0','qf1','qf2','qf3']:[]).concat(['sf0','sf1','fin']).forEach(id=>{const p=parts(c,id);if(p[0].i!=null&&p[1].i!=null)o.push({key:id,label:id==='fin'?'Final':id[0]==='q'?'Cuartos '+(+id[2]+1):'Semifinal '+(+id[2]+1),a:p[0].i,b:p[1].i})});
+  (ng(c)===4?['qf0','qf1','qf2','qf3']:[]).concat(c==='mb'?['pr0','pr1']:[],['sf0','sf1','fin']).forEach(id=>{const p=parts(c,id);if(p[0].i!=null&&p[1].i!=null)o.push({key:id,label:id==='fin'?'Final':id[0]==='q'?'Cuartos '+(+id[2]+1):id[0]==='p'?'Promoción '+(+id[2]+1):'Semifinal '+(+id[2]+1),a:p[0].i,b:p[1].i})});
   return o}
 function setScore(c,m){
   const x=S[c].go.filter(g=>g.m===m.key),grp=m.key.includes('-'),box=grp?S[c].r:S[c].k;

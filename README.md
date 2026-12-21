@@ -2,10 +2,10 @@
 
 Sitio del torneo: del 25 al 30 de Diciembre, Club Rivadavia Lincoln.
 
-- Masculino A (Fútbol 11): 4 grupos de 3
-- Masculino B (Fútbol 11): 2 grupos de 3
-- Femenino Libre (Fútbol 6): 2 grupos de 3
-- Femenino Promocional (Fútbol 6): 2 grupos de 3
+- Fútbol 11 Masculino División I: 4 grupos de 3
+- Fútbol 11 Masculino División II: 2 grupos de 3
+- Fútbol 6 Femenino Libre: 2 grupos de 3
+- Fútbol 6 Femenino Promocional: 2 grupos de 3
 
 ## Archivos
 - `index.html`: el sitio completo (un solo archivo).

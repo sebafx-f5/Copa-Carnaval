@@ -1,7 +1,7 @@
 const SB_URL='https://wiqfibqjnhfclggjoupb.supabase.co';
 const SB_KEY='sb_publishable_SDuSirqFDyyhjgFR-2eCrw_DxN_QN85';
 const db=window.supabase.createClient(SB_URL,SB_KEY);
-const CATS=[{id:'ma',n:'Masculino A',g:4},{id:'mb',n:'Masculino B',g:2},{id:'f',n:'Femenino Libre',g:2},{id:'p',n:'Femenino Promocional',g:2}];
+const CATS=[{id:'ma',n:'Fútbol 11 Masculino División I',g:4},{id:'mb',n:'Fútbol 11 Masculino División II',g:2},{id:'f',n:'Fútbol 6 Femenino Libre',g:2},{id:'p',n:'Fútbol 6 Femenino Promocional',g:2}];
 const ng=c=>CATS.find(x=>x.id===c).g;
 const L='ABCD',PAIRS=[[0,1],[0,2],[1,2]];
 const QF=[[[0,0],[1,1]],[[1,0],[0,1]],[[2,0],[3,1]],[[3,0],[2,1]]];
@@ -124,7 +124,7 @@ function koMatch(c,id,title,big){
   return h+'</div>'}
 function catView(c){
   const n=ng(c),cat=CATS.find(x=>x.id===c);
-  let h='<h2 class="d">'+cat.n+'</h2><p class="sub">'+(c==='f'?'Fútbol 6 femenino libre':c==='p'?'Fútbol 6 femenino promocional':'Fútbol 11 masculino')+'. '+n+' grupos de 3 equipos. Clasifican los dos primeros.</p><h3 class="d">Fase de grupos</h3><div class="groups">';
+  let h='<h2 class="d">'+cat.n+'</h2><p class="sub">'+(c==='f'||c==='p'?'Fútbol 6 femenino':'Fútbol 11 masculino')+'. '+n+' grupos de 3 equipos. Clasifican los dos primeros.</p><h3 class="d">Fase de grupos</h3><div class="groups">';
   for(let g=0;g<n;g++)h+=groupBlock(c,g);
   h+='</div><h3 class="d">Fase final</h3><div class="br">';
   if(n===4){h+='<div class="col"><small>Cuartos de final, día 4</small>';for(let i=0;i<4;i++)h+=koMatch(c,'qf'+i);h+='</div>'}

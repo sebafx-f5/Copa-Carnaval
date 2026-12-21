@@ -14,5 +14,5 @@ self.addEventListener('fetch',e=>{
   const copiaLocal=()=>caches.match(e.request).then(r=>r||caches.match('/index.html'));
   e.respondWith(fetch(e.request).then(r=>{
     if(!r.ok)return copiaLocal().then(c=>c||r);
-    caches.open(CACHE).then(c=>c.put(e.request,r.clone()));
+    const copia=r.clone();caches.open(CACHE).then(c=>c.put(e.request,copia));
     return r}).catch(copiaLocal))});

@@ -258,7 +258,7 @@ cargar();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js');
 setInterval(()=>{
  const cambios=new Set();
- if(isAdm())CATS.forEach(c=>Object.keys(S[c].tm).forEach(k=>{const t=S[c].tm[k];if(t.ph==='play'&&tmMin(c,k)>=HALF+t.ex){S[c].tm[k]=Object.assign({},t,{e:HALF+t.ex,ph:t.h===1?'ht':'end'});cambios.add(c)}}));
+ if(isAdm())CATS.forEach(({id:c})=>Object.keys(S[c].tm).forEach(k=>{const t=S[c].tm[k];if(t.ph==='play'&&tmMin(c,k)>=HALF+t.ex){S[c].tm[k]=Object.assign({},t,{e:HALF+t.ex,ph:t.h===1?'ht':'end'});cambios.add(c)}}));
  cambios.forEach(c=>save(c));
  if(cambios.size)render();
  document.querySelectorAll('[data-tmc]').forEach(el=>el.textContent=tmLabel(el.dataset.c,el.dataset.tmc))},1000);

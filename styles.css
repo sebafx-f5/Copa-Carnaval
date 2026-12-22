@@ -74,6 +74,10 @@ img.lg{border-radius:0;background:none;object-fit:contain}
 .rk{margin:0;min-width:24px}
 .mu{color:var(--mute)}
 .tmc{font-size:13px;font-weight:700;color:var(--y);white-space:nowrap}
+.cn{display:inline-block;font:700 12px Manrope,sans-serif;padding:3px 9px;border-radius:999px;margin:4px 0 6px;vertical-align:middle;white-space:nowrap}
+.cn-pri{background:var(--y);color:#0C0C0C}
+.cn-aux{background:#D0D0CA;color:#0C0C0C}
+.cn-sin{background:#2E9E5B;color:#fff}
 .dn{font-size:20px;color:var(--mute);font-weight:600}
 .cb{font-size:22px}
 .sl{font-size:20px;font-weight:700;margin:0}

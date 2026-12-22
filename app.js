@@ -16,7 +16,7 @@ const cleanName=(v,fb)=>String(v??'').trim().slice(0,MAX_NAME)||fb;
 const cleanLogo=u=>typeof u==='string'&&u.length<=MAX_LOGO_CHARS&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(u)?u:'';
 const cleanMin=v=>{const n=parseInt(v,10);return n>=1&&n<=200?String(n):''};
 const HALF=30;
-const CANCHA={ma:{n:'Cancha principal',k:'pri'},mb:{n:'Cancha auxiliar',k:'aux'},f:{n:'Canchas sintéticas',k:'sin'},p:{n:'Canchas sintéticas',k:'sin'}};
+const CANCHA={ma:{n:'Cancha principal',k:'pri'},mb:{n:'Cancha auxiliar',k:'aux'},f:{n:'Sintéticas',k:'sin'},p:{n:'Sintéticas',k:'sin'}};
 function tmState(c,k){return S[c].tm[k]||{h:1,ph:'idle',s:0,e:0,ex:0}}
 function tmMin(c,k){const t=tmState(c,k);return t.ph==='play'?t.e+(Date.now()-t.s)/60000:t.e}
 function tmLabel(c,k){const t=tmState(c,k);if(t.ph==='idle')return '';if(t.ph==='end')return 'Finalizado';if(t.ph==='ht')return 'Entretiempo';const m=Math.min(Math.floor(tmMin(c,k))+1,HALF+t.ex);return 'En juego · '+(t.h===1?'1T ':'2T ')+(m>HALF?HALF+'+'+(m-HALF):m)+'’'}

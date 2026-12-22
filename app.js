@@ -139,7 +139,7 @@ function catView(c){
   const ch=win(c,'fin');if(ch!=null)h+='<div class="mt champ"><div class="d">Campeón</div><b class="cb">'+esc(S[c].t[ch])+'</b></div>';
   h+='</div></div>'+scorersView(c);return h}
 function calView(){
-  const days=[[],[],[],[],[],[]],nm=['Fase de grupos, fecha 1','Fase de grupos, fecha 2','Fase de grupos, fecha 3','Cuartos de final','Semifinales','Finales'];
+  const days=[[],[],[],[],[],[]],nm=['Viernes 25/12 · Fase de grupos, fecha 1','Sábado 26/12 · Fase de grupos, fecha 2','Domingo 27/12 · Fase de grupos, fecha 3','Cuartos de final · fecha a definir','Semifinales · fecha a definir','Finales · fecha a definir'];
   CATS.forEach(cat=>{const c=cat.id,d=S[c];
    for(let g=0;g<cat.g;g++)PAIRS.forEach((p,m)=>{const r=d.r[g+'-'+m];days[m].push({cat:cat.n,tag:'Grupo '+L[g],a:esc(d.t[g*3+p[0]]),b:esc(d.t[g*3+p[1]]),sc:played(r)?r[0]+' - '+r[1]:'',c,k:g+'-'+m,hr:S[c].hr[g+'-'+m]})});
    const add=(day,id,tag)=>{const p=parts(c,id),r=d.k[id];days[day].push({cat:cat.n,tag,a:tn(c,p[0]),b:tn(c,p[1]),sc:koTxt(c,id),c,k:id,hr:S[c].hr[id]})};

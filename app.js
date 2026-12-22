@@ -20,6 +20,7 @@ const CANCHA={ma:{n:'Cancha principal',k:'pri'},mb:{n:'Cancha auxiliar',k:'aux'}
 function tmState(c,k){return S[c].tm[k]||{h:1,ph:'idle',s:0,e:0,ex:0}}
 function tmMin(c,k){const t=tmState(c,k);return t.ph==='play'?t.e+(Date.now()-t.s)/60000:t.e}
 function tmLabel(c,k){const t=tmState(c,k);if(t.ph==='idle')return '';if(t.ph==='end')return 'Finalizado';if(t.ph==='ht')return 'Entretiempo';const m=Math.min(Math.floor(tmMin(c,k))+1,HALF+t.ex);return 'En juego · '+(t.h===1?'1T ':'2T ')+(m>HALF?HALF+'+'+(m-HALF):m)+'’'}
+function tmDone(c,k){const l=tmLabel(c,k);if(l)return l;return (k.includes('-')?played(S[c].r[k]):played(S[c].k[k]))?'Finalizado':''}
 function tmGoalMin(c,k){const t=tmState(c,k);return{hf:t.h,min:String(Math.min(Math.floor(tmMin(c,k))+1,HALF+t.ex))}}
 const gmin=x=>{if(!x.min)return '';const n=+x.min,lab=n>HALF?HALF+'+'+(n-HALF):String(n);return (x.hf?x.hf+'T ':'')+lab+'’'};
 function tmAction(c,k,a){
@@ -33,8 +34,9 @@ function tmAction(c,k,a){
 function koTxt(c,id){const r=S[c].k[id];if(!played(r))return '';const pn=S[c].k[id+'pn'];return r[0]+' - '+r[1]+(+r[0]===+r[1]&&Array.isArray(pn)&&played(pn)?' (pen. '+pn[0]+' - '+pn[1]+')':'')}
 function hrTxt(hr,c){return (hr&&hr.h?hr.h+' hs':'Horario a definir')+' · <span class="cn cn-'+CANCHA[c].k+'">'+esc((hr&&hr.c)||CANCHA[c].n)+'</span> · '}
 function tmRow(c,k){
- if(tmState(c,k).ph==='idle')return '';
- return '<span class="tmc c2e" data-c="'+c+'" data-tmc="'+k+'">'+tmLabel(c,k)+'</span>'}
+ const x=tmDone(c,k);
+ if(!x)return '';
+ return '<span class="tmc c2e" data-cal data-c="'+c+'" data-tmc="'+k+'">'+x+'</span>'}
 function tmControls(c,k){
  const t=tmState(c,k);
  let h='<span class="tmc" data-c="'+c+'" data-tmc="'+k+'">'+tmLabel(c,k)+'</span>';
@@ -149,9 +151,9 @@ function calView(){
    add(4,'sf0','SF1');add(4,'sf1','SF2');add(5,'fin','Final')});
   let h='<h2 class="d">Calendario</h2><p class="sub">Cada grupo juega un partido por día y un equipo descansa.</p>';
   days.forEach((x,i)=>{x.sort((a,b)=>((a.hr&&a.hr.h)||'99:99').localeCompare((b.hr&&b.hr.h)||'99:99')||((a.hr&&a.hr.c)||'').localeCompare((b.hr&&b.hr.c)||''));h+='<h3 class="d">Día '+(i+1)+' <span class="dn">'+nm[i]+'</span></h3><div class="cal">';
-   x.forEach(m=>h+='<div class="row"><span class="t">'+hrTxt(m.hr,m.c)+m.cat+', '+m.tag+'</span><span>'+m.a+' <span class="mu">vs</span> '+m.b+'</span><b>'+m.sc+'</b>'+(m.k?'<span class="tmc" data-c="'+m.c+'" data-tmc="'+m.k+'">'+tmLabel(m.c,m.k)+'</span>':'')+'</div>');
+   x.forEach(m=>h+='<div class="row"><span class="t">'+hrTxt(m.hr,m.c)+m.cat+', '+m.tag+'</span><span>'+m.a+' <span class="mu">vs</span> '+m.b+'</span><b>'+m.sc+'</b>'+(m.k?'<span class="tmc" data-cal data-c="'+m.c+'" data-tmc="'+m.k+'">'+tmDone(m.c,m.k)+'</span>':'')+'</div>');
    h+='</div>'});
-  if(S.mb.t.length>6){h+='<h3 class="d">Promoción <span class="dn">fecha a definir</span></h3><div class="cal">';[0,1].forEach(i=>{const id='pr'+i,p=parts('mb',id);h+='<div class="row"><span class="t">'+hrTxt(S.mb.hr[id],'mb')+'Fútbol 11 Masc. División II, Promoción</span><span>'+tn('mb',p[0])+' <span class="mu">vs</span> '+tn('mb',p[1])+'</span><b>'+koTxt('mb',id)+'</b><span class="tmc" data-c="mb" data-tmc="'+id+'">'+tmLabel('mb',id)+'</span></div>'});h+='</div>'}
+  if(S.mb.t.length>6){h+='<h3 class="d">Promoción <span class="dn">fecha a definir</span></h3><div class="cal">';[0,1].forEach(i=>{const id='pr'+i,p=parts('mb',id);h+='<div class="row"><span class="t">'+hrTxt(S.mb.hr[id],'mb')+'Fútbol 11 Masc. División II, Promoción</span><span>'+tn('mb',p[0])+' <span class="mu">vs</span> '+tn('mb',p[1])+'</span><b>'+koTxt('mb',id)+'</b><span class="tmc" data-cal data-c="mb" data-tmc="'+id+'">'+tmDone('mb',id)+'</span></div>'});h+='</div>'}
   return h}
 function stageDone(i){
   if(i<3)return CATS.every(c=>{for(let g=0;g<c.g;g++)if(!played(S[c.id].r[g+'-'+i]))return false;return true});
@@ -264,4 +266,4 @@ setInterval(()=>{
  if(isAdm())CATS.forEach(({id:c})=>Object.keys(S[c].tm).forEach(k=>{const t=S[c].tm[k];if(t.ph==='play'&&tmMin(c,k)>=HALF+t.ex){S[c].tm[k]=Object.assign({},t,{e:HALF+t.ex,ph:t.h===1?'ht':'end'});cambios.add(c)}}));
  cambios.forEach(c=>save(c));
  if(cambios.size)render();
- document.querySelectorAll('[data-tmc]').forEach(el=>el.textContent=tmLabel(el.dataset.c,el.dataset.tmc))},1000);
+ document.querySelectorAll('[data-tmc]').forEach(el=>el.textContent=el.hasAttribute('data-cal')?tmDone(el.dataset.c,el.dataset.tmc):tmLabel(el.dataset.c,el.dataset.tmc))},1000);

@@ -7,13 +7,13 @@ const L='ABCD',PAIRS=[[0,1],[0,2],[1,2]];
 const QF=[[[0,0],[1,1]],[[1,0],[0,1]],[[2,0],[3,1]],[[3,0],[2,1]]];
 const SF=[['qf0','qf2'],['qf1','qf3']];
 const SF2=[[[0,0],[1,1]],[[1,0],[0,1]]];
-const MAX_NAME=30,MAX_PLAYER=40,MAX_LOGO_BYTES=5*1024*1024,MAX_LOGO_CHARS=200000;
+const MAX_NAME=30,MAX_PLAYER=40,MAX_LOGO_BYTES=5*1024*1024,MAX_LOGO_CHARS=100000;
 let S,view='ma',session=null,listo=false;
 function fresh(){const o={};CATS.forEach(c=>{o[c.id]={t:Array.from({length:c.g*3+(c.id==='mb'?2:0)},(_,i)=>i<c.g*3?'Equipo '+L[Math.floor(i/3)]+(i%3+1):'Ascenso '+(i-c.g*3+1)),r:{},k:{},l:{},go:[],tm:{},hr:{}}});return o}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cleanScore=v=>{const s=String(v??'').trim();return/^\d{1,2}$/.test(s)?String(+s):''};
 const cleanName=(v,fb)=>String(v??'').trim().slice(0,MAX_NAME)||fb;
-const cleanLogo=u=>typeof u==='string'&&u.length<=MAX_LOGO_CHARS&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(u)?u:'';
+const cleanLogo=u=>typeof u==='string'&&u.length<=MAX_LOGO_CHARS&&/^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/.test(u)?u:'';
 const cleanMin=v=>{const n=parseInt(v,10);return n>=1&&n<=200?String(n):''};
 const HALF=30;
 const CANCHA={ma:{n:'Cancha principal',k:'pri'},mb:{n:'Cancha auxiliar',k:'aux'},f:{n:'Sintéticas',k:'sin'},p:{n:'Sintéticas',k:'sin'}};
@@ -46,17 +46,17 @@ function tmControls(c,k){
  if(t.ph==='play'&&t.h===2)h+=b('end','Finalizar');
  if(t.ph!=='end')h+='<label class="dy">Adicional <input type="number" class="mi" min="0" max="15" value="'+t.ex+'" data-ex="'+k+'"> min</label>';
  return h}
-const cleanRes=o=>{const out={};if(o&&typeof o==='object')Object.keys(o).forEach(k=>{if(!/^[a-z0-9-]{1,12}$/.test(k))return;const v=o[k];if(Array.isArray(v))out[k]=[cleanScore(v[0]),cleanScore(v[1])];else if(v==='0'||v==='1')out[k]=v});return out};
+const cleanRes=o=>{const out={};if(o&&typeof o==='object'&&!Array.isArray(o))Object.keys(o).slice(0,100).forEach(k=>{if(!/^[a-z0-9-]{1,12}$/.test(k))return;const v=o[k];if(Array.isArray(v))out[k]=[cleanScore(v[0]),cleanScore(v[1])];else if(v==='0'||v==='1')out[k]=v});return out};
 function sanitize(){
  const f=fresh();
  CATS.forEach(c=>{
-  const d=S[c.id]=S[c.id]&&typeof S[c.id]==='object'?S[c.id]:f[c.id],n=f[c.id].t.length;
+   const d=S[c.id]=S[c.id]&&typeof S[c.id]==='object'&&!Array.isArray(S[c.id])?S[c.id]:f[c.id],n=f[c.id].t.length;
   d.t=f[c.id].t.map((x,i)=>cleanName(Array.isArray(d.t)?d.t[i]:'',x));
-  d.r=cleanRes(d.r);d.k=cleanRes(d.k);
-  const l={};if(d.l&&typeof d.l==='object')Object.keys(d.l).forEach(i=>{const u=cleanLogo(d.l[i]);if(u&&+i>=0&&+i<n)l[i]=u});d.l=l;
-  const tmIn=d.tm;d.tm={};if(tmIn&&typeof tmIn==='object')Object.keys(tmIn).forEach(k=>{if(!/^[a-z0-9-]{1,12}$/.test(k))return;const v=tmIn[k]||{};d.tm[k]={h:v.h===2?2:1,ph:['idle','play','ht','end'].includes(v.ph)?v.ph:'idle',s:+v.s||0,e:Math.min(Math.max(+v.e||0,0),300),ex:Math.min(Math.max(parseInt(v.ex,10)||0,0),15)}});
-  const hrIn=d.hr;d.hr={};if(hrIn&&typeof hrIn==='object')Object.keys(hrIn).forEach(k=>{if(!/^[a-z0-9-]{1,12}$/.test(k))return;const v=hrIn[k]||{};d.hr[k]={h:/^\d{2}:\d{2}$/.test(v.h)?v.h:'',c:String(v.c??'').trim().slice(0,20)}});
-  d.go=(Array.isArray(d.go)?d.go:[]).filter(g=>g&&typeof g.m==='string'&&/^[a-z0-9-]{1,12}$/.test(g.m)&&Number.isInteger(+g.t)&&+g.t>=0&&+g.t<n&&String(g.p??'').trim()).map(g=>({m:g.m,t:+g.t,p:String(g.p).trim().slice(0,MAX_PLAYER),min:cleanMin(g.min),hf:g.hf===1||g.hf===2?g.hf:0}));
+   d.r=cleanRes(d.r);d.k=cleanRes(d.k);
+   const l={};if(d.l&&typeof d.l==='object'&&!Array.isArray(d.l))Object.keys(d.l).slice(0,n).forEach(i=>{const u=cleanLogo(d.l[i]);if(u&&+i>=0&&+i<n)l[i]=u});d.l=l;
+   const tmIn=d.tm;d.tm={};if(tmIn&&typeof tmIn==='object'&&!Array.isArray(tmIn))Object.keys(tmIn).slice(0,100).forEach(k=>{if(!/^[a-z0-9-]{1,12}$/.test(k))return;const v=tmIn[k]&&typeof tmIn[k]==='object'?tmIn[k]:{};d.tm[k]={h:v.h===2?2:1,ph:['idle','play','ht','end'].includes(v.ph)?v.ph:'idle',s:Number.isFinite(+v.s)&&+v.s>0?+v.s:0,e:Math.min(Math.max(Number.isFinite(+v.e)?+v.e:0,0),300),ex:Math.min(Math.max(parseInt(v.ex,10)||0,0),15)}});
+   const hrIn=d.hr;d.hr={};if(hrIn&&typeof hrIn==='object'&&!Array.isArray(hrIn))Object.keys(hrIn).slice(0,100).forEach(k=>{if(!/^[a-z0-9-]{1,12}$/.test(k))return;const v=hrIn[k]&&typeof hrIn[k]==='object'?hrIn[k]:{};d.hr[k]={h:/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(v.h)?v.h:'',c:String(v.c??'').trim().slice(0,20)}});
+   d.go=(Array.isArray(d.go)?d.go:[]).filter(g=>g&&typeof g.m==='string'&&/^[a-z0-9-]{1,12}$/.test(g.m)&&Number.isInteger(+g.t)&&+g.t>=0&&+g.t<n&&typeof g.p==='string'&&g.p.trim()).slice(0,500).map(g=>({m:g.m,t:+g.t,p:g.p.trim().slice(0,MAX_PLAYER),min:cleanMin(g.min),hf:g.hf===1||g.hf===2?g.hf:0}));
  });
 }
 function guardarCopia(){try{localStorage.setItem('torneo-cache',JSON.stringify(S))}catch(e){}}
@@ -194,9 +194,10 @@ function loginView(){
   return '<h2 class="d">Administración</h2><p class="sub">Ingresá con la cuenta de administrador para cargar resultados.</p><form id="login" class="fm"><input type="email" name="email" autocomplete="username" required placeholder="Email" aria-label="Email"><input type="password" name="password" autocomplete="current-password" required placeholder="Contraseña" aria-label="Contraseña"><button class="btn">Entrar</button></form><p class="sub" id="lerr"></p>'}
 function logoUp(f,c){
   if(!f)return;
-  if(!/^image\//.test(f.type)||f.size>MAX_LOGO_BYTES){alert('Elegí una imagen de hasta 5 MB.');return}
+  if(!isAdm()){alert('Iniciá sesión para cambiar el logo.');return}
+  if(!['image/png','image/jpeg','image/webp'].includes(f.type)||f.size>MAX_LOGO_BYTES){alert('Elegí una imagen PNG, JPEG o WebP de hasta 5 MB.');return}
   const fr=new FileReader();
-  fr.onload=()=>{const im=new Image();im.onload=()=>{const z=128,cv=document.createElement('canvas');cv.width=cv.height=z;const k=Math.min(z/im.width,z/im.height),w=im.width*k,h=im.height*k;cv.getContext('2d').drawImage(im,(z-w)/2,(z-h)/2,w,h);S[c].l[upIdx]=cleanLogo(cv.toDataURL('image/png'));save(c);render()};im.src=fr.result};
+  fr.onload=()=>{const im=new Image();im.onload=()=>{if(!im.width||!im.height||im.width>10000||im.height>10000){alert('La imagen tiene dimensiones inválidas o demasiado grandes.');return}const z=128,cv=document.createElement('canvas');cv.width=cv.height=z;const k=Math.min(z/im.width,z/im.height),w=im.width*k,h=im.height*k;cv.getContext('2d').drawImage(im,(z-w)/2,(z-h)/2,w,h);const logo=cleanLogo(cv.toDataURL('image/png'));if(!logo){alert('No se pudo procesar el logo.');return}S[c].l[upIdx]=logo;save(c);render()};im.onerror=()=>alert('No se pudo leer la imagen.');im.src=fr.result};
   fr.readAsDataURL(f)}
 const quiereAdmin=()=>location.pathname.replace(/\/+$/,'')==='/admin'||location.hash==='#admin';
 const isAdm=()=>!!session;

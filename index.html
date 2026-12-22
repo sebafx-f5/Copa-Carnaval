@@ -19,6 +19,7 @@
 <p>Del 25 al 30 de Diciembre - Club Rivadavia Lincoln</p>
 <div class="stats"><div><b class="d">6</b><span>días</span></div><div><b class="d">32</b><span>equipos</span></div><div><b class="d">46</b><span>partidos</span></div><div><b class="d">4</b><span>categorías</span></div></div>
 <button class="cta" type="button" data-v="cal" data-jump="tabs">Ver calendario y horarios</button>
+<button class="inst" type="button" id="installBtn" hidden>Instalar app</button>
 <div id="inicio"></div>
 <div class="track" id="track"></div>
 <div class="lab"><span>Día 1</span><span>Día 2</span><span>Día 3</span><span>Cuartos</span><span>Semis</span><span>Final</span></div>
@@ -26,6 +27,18 @@
 <div id="adm" class="adm" hidden>Modo administrador: los cambios solo se guardan en este navegador por ahora</div>
 <nav><div class="in" id="tabs" role="tablist"></div></nav>
 <main><div class="in" id="app"></div></main>
+<footer class="foot">F5 Informática 2026©</footer>
+<div class="modal" id="iosInstall" hidden>
+ <div class="mbox" role="dialog" aria-modal="true" aria-labelledby="iosTitle">
+  <h3 class="d" id="iosTitle">Instalar en iPhone</h3>
+  <ol>
+   <li>Tocá el botón <b>Compartir</b> <span aria-hidden="true">⎙</span> en la barra del navegador.</li>
+   <li>Elegí <b>Agregar a pantalla de inicio</b>.</li>
+   <li>Tocá <b>Agregar</b>.</li>
+  </ol>
+  <button class="btn" type="button" data-close-modal>Entendido</button>
+ </div>
+</div>
 <script src="vendor/supabase.js"></script>
 <script src="app.js"></script>
 <script defer src="/analytics.js"></script>

@@ -13,7 +13,7 @@ const DIA_NOMBRE=['Viernes 25/12','Sábado 26/12','Domingo 27/12','Lunes 28/12',
 const INICIO=new Date('2026-12-25T00:00:00-03:00').getTime(),FIN_EVENTO=new Date('2026-12-31T00:00:00-03:00').getTime();
 const FMT_AR=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Buenos_Aires',year:'numeric',month:'2-digit',day:'2-digit'});
 const fechaAR=()=>FMT_AR.format(new Date());
-let S,view='cal',session=null,listo=false,homeKey='',verApp=false;
+let S,view='cal',session=null,listo=false,homeKey='',verApp=false,homeMatches=[],homeTitle='';
 function fresh(){const o={};CATS.forEach(c=>{o[c.id]={t:Array.from({length:c.g*3+(c.id==='mb'?2:0)},(_,i)=>i<c.g*3?'Equipo '+L[Math.floor(i/3)]+(i%3+1):'Ascenso '+(i-c.g*3+1)),r:{},k:{},l:{},go:[],tm:{},hr:{}}});return o}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cleanScore=v=>{const s=String(v??'').trim();return/^\d{1,2}$/.test(s)?String(+s):''};
@@ -153,20 +153,40 @@ function catView(c){
 function calDays(){
  const days=[[],[],[],[],[],[]];
  CATS.forEach(cat=>{const c=cat.id,d=S[c];
-  for(let g=0;g<cat.g;g++)PAIRS.forEach((p,m)=>{const r=d.r[g+'-'+m];days[m].push({cat:cat.n,tag:'Grupo '+L[g],a:esc(d.t[g*3+p[0]]),b:esc(d.t[g*3+p[1]]),sc:played(r)?r[0]+' - '+r[1]:'',c,k:g+'-'+m,hr:S[c].hr[g+'-'+m]})});
-  const add=(day,id,tag)=>{const p=parts(c,id),r=d.k[id];days[day].push({cat:cat.n,tag,a:tn(c,p[0]),b:tn(c,p[1]),sc:koTxt(c,id),c,k:id,hr:S[c].hr[id]})};
+  for(let g=0;g<cat.g;g++)PAIRS.forEach((p,m)=>{const r=d.r[g+'-'+m];days[m].push({cat:cat.n,tag:'Grupo '+L[g],a:esc(d.t[g*3+p[0]]),b:esc(d.t[g*3+p[1]]),ta:d.t[g*3+p[0]],tb:d.t[g*3+p[1]],sc:played(r)?r[0]+' - '+r[1]:'',c,k:g+'-'+m,hr:S[c].hr[g+'-'+m]})});
+  const add=(day,id,tag)=>{const p=parts(c,id),r=d.k[id];days[day].push({cat:cat.n,tag,a:tn(c,p[0]),b:tn(c,p[1]),ta:p[0].i!=null?S[c].t[p[0].i]:p[0].l,tb:p[1].i!=null?S[c].t[p[1].i]:p[1].l,sc:koTxt(c,id),c,k:id,hr:S[c].hr[id]})};
   if(cat.g===4)for(let i=0;i<4;i++)add(3,'qf'+i,'CF'+(i+1));
   add(4,'sf0','SF1');add(4,'sf1','SF2');add(5,'fin','Final')});
  days.forEach(x=>x.sort((a,b)=>((a.hr&&a.hr.h)||'99:99').localeCompare((b.hr&&b.hr.h)||'99:99')||((a.hr&&a.hr.c)||'').localeCompare((b.hr&&b.hr.c)||'')));
  return days}
+function waLine(m){
+ const hora=m.hr&&m.hr.h?m.hr.h+' hs':'A definir',cancha=(m.hr&&m.hr.c)||CANCHA[m.c].n;
+ let l=(m.hr&&m.hr.h?hora+' · ':'')+cancha+' · '+m.cat+', '+m.tag+'\n'+m.ta+' vs '+m.tb;
+ if(m.sc)l+=' ('+m.sc+')';
+ return l}
+function shareWa(title,ms){
+ const lines=['*'+title+'*'];
+ ms.forEach(m=>lines.push('',waLine(m)));
+ lines.push('','https://www.copacarnaval.com');
+ window.open('https://wa.me/?text='+encodeURIComponent(lines.join('\n')),'_blank','noopener');
+}
 function calView(){
  const days=calDays(),nm=['Viernes 25/12 · Fase de grupos, fecha 1','Sábado 26/12 · Fase de grupos, fecha 2','Domingo 27/12 · Fase de grupos, fecha 3','Cuartos de final · fecha a definir','Semifinales · fecha a definir','Finales · fecha a definir'];
+ const sh=(key,label)=>'<button class="sh" type="button" data-wa="'+key+'" aria-label="Compartir '+label+' por WhatsApp">Compartir</button>';
  let h='<h2 class="d">Calendario</h2><p class="sub">Cada grupo juega un partido por día y un equipo descansa.</p>';
- days.forEach((x,i)=>{h+='<h3 class="d">Día '+(i+1)+' <span class="dn">'+nm[i]+'</span></h3><div class="cal">';
+ days.forEach((x,i)=>{h+='<div class="dh"><h3 class="d">Día '+(i+1)+' <span class="dn">'+nm[i]+'</span></h3>'+sh(i,'los partidos del día '+(i+1))+'</div><div class="cal">';
   x.forEach(m=>h+='<div class="row"><span class="t">'+hrTxt(m.hr,m.c)+m.cat+', '+m.tag+'</span><span>'+m.a+' <span class="mu">vs</span> '+m.b+'</span><b>'+m.sc+'</b>'+(m.k?'<span class="tmc" data-c="'+m.c+'" data-tmc="'+m.k+'">'+tmLabel(m.c,m.k)+'</span>':'')+'</div>');
   h+='</div>'});
- if(S.mb.t.length>6){h+='<h3 class="d">Promoción <span class="dn">fecha a definir</span></h3><div class="cal">';[0,1].forEach(i=>{const id='pr'+i,p=parts('mb',id);h+='<div class="row"><span class="t">'+hrTxt(S.mb.hr[id],'mb')+'Fútbol 11 Masc. División II, Promoción</span><span>'+tn('mb',p[0])+' <span class="mu">vs</span> '+tn('mb',p[1])+'</span><b>'+koTxt('mb',id)+'</b><span class="tmc" data-c="mb" data-tmc="'+id+'">'+tmLabel('mb',id)+'</span></div>'});h+='</div>'}
+ if(S.mb.t.length>6){h+='<div class="dh"><h3 class="d">Promoción <span class="dn">fecha a definir</span></h3>'+sh('promo','los partidos de promoción')+'</div><div class="cal">';[0,1].forEach(i=>{const id='pr'+i,p=parts('mb',id);h+='<div class="row"><span class="t">'+hrTxt(S.mb.hr[id],'mb')+'Fútbol 11 Masc. División II, Promoción</span><span>'+tn('mb',p[0])+' <span class="mu">vs</span> '+tn('mb',p[1])+'</span><b>'+koTxt('mb',id)+'</b><span class="tmc" data-c="mb" data-tmc="'+id+'">'+tmLabel('mb',id)+'</span></div>'});h+='</div>'}
  return h}
+function shareDay(key){
+ if(key==='promo'){
+  const ms=[0,1].map(i=>{const id='pr'+i,p=parts('mb',id);return{cat:'Fútbol 11 Masc. División II',tag:'Promoción',a:tn('mb',p[0]),b:tn('mb',p[1]),ta:p[0].i!=null?S.mb.t[p[0].i]:p[0].l,tb:p[1].i!=null?S.mb.t[p[1].i]:p[1].l,sc:koTxt('mb',id),c:'mb',k:id,hr:S.mb.hr[id]}});
+  shareWa('Copa Carnaval 2026 · Promoción · Fútbol 11 Masc. División II',ms);return}
+ const i=+key,ms=calDays()[i]||[];
+ const t=['Día 1 · Viernes 25/12','Día 2 · Sábado 26/12','Día 3 · Domingo 27/12','Día 4 · Cuartos de final','Día 5 · Semifinales','Día 6 · Finales'][i]||('Día '+(i+1));
+ shareWa('Copa Carnaval 2026 · '+t,ms);
+}
 function updCd(now){
  const s=Math.floor(Math.max(0,INICIO-now)/1000),set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v};
  set('cd-d',String(Math.floor(s/86400)).padStart(2,'0'));
@@ -191,15 +211,17 @@ function renderHome(force){
  let ms=[];
  if(listo&&i>=0){ms=calDays()[i];if(i>=3)ms=ms.filter(m=>m.hr&&m.hr.h)}
  let inner;
+ homeMatches=[];homeTitle=nom;
  if(!listo)inner='<p class="hmsg">Cargando los partidos…</p>';
  else if(!ms.length)inner='<p class="hmsg">Hoy no hay partidos programados.</p>';
  else{
+  homeMatches=ms;
   inner='<div class="hlist">';
   ms.forEach(m=>{
    const hora=m.hr&&m.hr.h?m.hr.h+' hs':'A definir',cancha=(m.hr&&m.hr.c)||CANCHA[m.c].n,st=tmLabel(m.c,m.k);
    inner+='<div class="hrow"><span class="hh">'+esc(hora)+'</span><div class="hinfo"><span class="hmeta">'+esc(cancha)+' · '+esc(m.cat+', '+m.tag)+'</span><span class="hteams">'+m.a+' <span class="mu">vs</span> '+m.b+'</span></div>'+(m.sc?'<b class="hsc">'+esc(m.sc)+'</b>':'')+(st?'<span class="tmc" data-c="'+m.c+'" data-tmc="'+m.k+'">'+st+'</span>':'')+'</div>'});
   inner+='</div>'}
- el.innerHTML='<section class="homebox homedy" aria-label="Partidos de hoy"><p class="hb-k">Hoy</p><h3 class="d">'+esc(nom)+'</h3>'+inner+'</section>';
+ el.innerHTML='<section class="homebox homedy" aria-label="Partidos de hoy"><div class="htop"><p class="hb-k">Hoy</p>'+(homeMatches.length?'<button class="sh" type="button" data-wa-home aria-label="Compartir los partidos de hoy por WhatsApp">Compartir por WhatsApp</button>':'')+'</div><h3 class="d">'+esc(nom)+'</h3>'+inner+'</section>';
  homeKey=key;
 }
 function stageDone(i){
@@ -270,6 +292,13 @@ function render(){
   if(listo&&!isAdm()&&!login)ro();
   renderHome(true)}
 document.addEventListener('click',e=>{
+  const sh=e.target.closest('[data-wa]');if(sh){shareDay(sh.dataset.wa);return}
+  if(e.target.closest('[data-wa-home]')){shareWa('Copa Carnaval 2026 · Hoy · '+homeTitle,homeMatches);return}
+  if(e.target.closest('#installBtn')){
+   if(deferredPrompt){const p=deferredPrompt;deferredPrompt=null;p.prompt();Promise.resolve(p.userChoice).finally(()=>{const b=instBtn();if(b)b.hidden=true})}
+   else if(esIOS()){const m=document.getElementById('iosInstall');if(m){m.hidden=false;const c=m.querySelector('[data-close-modal]');if(c)c.focus()}}
+   return}
+  if(e.target.closest('[data-close-modal]')||e.target.id==='iosInstall'){const m=document.getElementById('iosInstall');if(m)m.hidden=true;return}
   const b=e.target.closest('[data-v]');if(b){if(b.dataset.jump)verApp=true;view=b.dataset.v;render();if(b.dataset.jump)document.getElementById('tabs').scrollIntoView({behavior:'smooth',block:'start'});else scrollTo(0,0)}
   const gl=e.target.closest('[data-gl]');if(gl){pc=view;pm=gl.dataset.gl;view='panel';render();scrollTo(0,0)}
   const u=e.target.closest('[data-up]');if(u){upIdx=+u.dataset.up;document.getElementById('fi').click()}
@@ -305,6 +334,15 @@ document.getElementById('tabs').addEventListener('keydown',e=>{
   document.querySelector('#tabs [data-v="'+view+'"]').focus()});
 addEventListener('hashchange',render);
 db.auth.onAuthStateChange((_e,s)=>{session=s;render()});
+let deferredPrompt=null;
+const instBtn=()=>document.getElementById('installBtn');
+const esStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const esIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function verInstalar(){const b=instBtn();if(b&&!esStandalone())b.hidden=false}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;verInstalar()});
+addEventListener('appinstalled',()=>{deferredPrompt=null;const b=instBtn();if(b)b.hidden=true});
+addEventListener('keydown',e=>{if(e.key==='Escape'){const m=document.getElementById('iosInstall');if(m&&!m.hidden)m.hidden=true}});
+if(esIOS()&&!esStandalone())verInstalar();
 S=fresh();
 render();
 cargar();

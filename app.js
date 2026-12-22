@@ -8,7 +8,7 @@ const QF=[[[0,0],[1,1]],[[1,0],[0,1]],[[2,0],[3,1]],[[3,0],[2,1]]];
 const SF=[['qf0','qf2'],['qf1','qf3']];
 const SF2=[[[0,0],[1,1]],[[1,0],[0,1]]];
 const MAX_NAME=30,MAX_PLAYER=40,MAX_LOGO_BYTES=5*1024*1024,MAX_LOGO_CHARS=100000;
-let S,view='ma',session=null,listo=false;
+let S,view='cal',session=null,listo=false;
 function fresh(){const o={};CATS.forEach(c=>{o[c.id]={t:Array.from({length:c.g*3+(c.id==='mb'?2:0)},(_,i)=>i<c.g*3?'Equipo '+L[Math.floor(i/3)]+(i%3+1):'Ascenso '+(i-c.g*3+1)),r:{},k:{},l:{},go:[],tm:{},hr:{}}});return o}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cleanScore=v=>{const s=String(v??'').trim();return/^\d{1,2}$/.test(s)?String(+s):''};
@@ -209,9 +209,9 @@ function ro(){
   a.querySelectorAll('select').forEach(i=>sw(i,'',i.options[i.selectedIndex].text))}
 function render(){
   const login=quiereAdmin()&&!session;
-  if(view==='panel'&&!isAdm())view='ma';
+  if(view==='panel'&&!isAdm())view='cal';
   document.getElementById('track').innerHTML=[0,1,2,3,4,5].map(i=>'<i'+(listo&&stageDone(i)?' class="on"':'')+'></i>').join('');
-  document.getElementById('tabs').innerHTML=CATS.concat([{id:'cal',n:'Calendario'}],isAdm()?[{id:'panel',n:'Panel'}]:[]).map(c=>'<button role="tab" aria-selected="'+(view===c.id)+'" tabindex="'+(view===c.id?0:-1)+'" data-v="'+c.id+'">'+c.n+'</button>').join('');
+  document.getElementById('tabs').innerHTML=[{id:'cal',n:'Calendario'}].concat(CATS,isAdm()?[{id:'panel',n:'Panel'}]:[]).map(c=>'<button role="tab" aria-selected="'+(view===c.id)+'" tabindex="'+(view===c.id?0:-1)+'" data-v="'+c.id+'">'+c.n+'</button>').join('');
   let body;
   if(!listo)body='<p class="sub">Cargando los datos…</p>';
   else if(login)body=loginView();
@@ -220,7 +220,7 @@ function render(){
   document.getElementById('adm').hidden=!isAdm();
   if(listo&&!isAdm()&&!login)ro()}
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-v]');if(b){view=b.dataset.v;render();scrollTo(0,0)}
+  const b=e.target.closest('[data-v]');if(b){view=b.dataset.v;render();if(b.dataset.jump)document.getElementById('tabs').scrollIntoView({behavior:'smooth',block:'start'});else scrollTo(0,0)}
   const gl=e.target.closest('[data-gl]');if(gl){pc=view;pm=gl.dataset.gl;view='panel';render();scrollTo(0,0)}
   const u=e.target.closest('[data-up]');if(u){upIdx=+u.dataset.up;document.getElementById('fi').click()}
   if(e.target.closest('[data-logout]'))db.auth.signOut();

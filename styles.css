@@ -13,6 +13,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system
 .stats{display:flex;gap:clamp(24px,6vw,72px);margin-top:40px;flex-wrap:wrap}
 .stats b{display:block;font-size:clamp(44px,7vw,72px)}
 .stats span{color:#7C7C77;font-size:14px}
+.cta{display:inline-flex;align-items:center;justify-content:center;margin-top:30px;max-width:100%;font:800 clamp(16px,4vw,19px) Manrope,sans-serif;background:var(--y);color:#0C0C0C;border:0;border-radius:10px;padding:15px 24px;cursor:pointer;white-space:nowrap}
 .track{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:44px}
 .track i{height:10px;background:#2A2A2A;border-radius:2px}
 .track i.on{background:var(--y)}

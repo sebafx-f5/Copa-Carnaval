@@ -75,6 +75,16 @@ img.lg{border-radius:0;background:none;object-fit:contain}
 .mu{color:var(--mute)}
 .tmc{font-size:13px;font-weight:700;color:var(--y);white-space:nowrap}
 .cn{display:inline-block;font:700 12px Manrope,sans-serif;padding:3px 9px;border-radius:999px;margin:4px 0 6px;vertical-align:middle;white-space:nowrap}
+@media(max-width:480px){
+h2.d{font-size:48px}
+main{padding:32px 16px 64px}
+nav .in{padding:0 16px;gap:22px}
+.m{grid-template-columns:auto 1fr auto auto 1fr;gap:4px 6px;font-size:13px}
+.m span{white-space:normal;line-height:1.25}
+.sc{width:38px}
+.row .t{min-width:0;width:100%}
+.hero{padding:36px 16px 28px}
+}
 .cn-pri{background:var(--y);color:#0C0C0C}
 .cn-aux{background:#D0D0CA;color:#0C0C0C}
 .cn-sin{background:#2E9E5B;color:#fff}

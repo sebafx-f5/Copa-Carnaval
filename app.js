@@ -3,7 +3,7 @@ const SB_KEY='sb_publishable_SDuSirqFDyyhjgFR-2eCrw_DxN_QN85';
 const db=window.supabase.createClient(SB_URL,SB_KEY);
 const CATS=[{id:'ma',n:'Fútbol 11 Masc. División I',g:4},{id:'mb',n:'Fútbol 11 Masc. División II',g:2},{id:'f',n:'Fútbol 6 Fem. Libre',g:2},{id:'p',n:'Fútbol 6 Fem. Promocional',g:2}];
 const ng=c=>CATS.find(x=>x.id===c).g;
-const L='ABCD',PAIRS=[[0,1],[0,2],[1,2]];
+const L='ABCD',PAIRS=[[0,1],[1,2],[2,0]];
 const QF=[[[0,0],[1,1]],[[1,0],[0,1]],[[2,0],[3,1]],[[3,0],[2,1]]];
 const SF=[['qf0','qf2'],['qf1','qf3']];
 const SF2=[[[0,0],[1,1]],[[1,0],[0,1]]];
@@ -60,6 +60,7 @@ function sanitize(){
  });
 }
 function guardarCopia(){try{localStorage.setItem('torneo-cache',JSON.stringify(S))}catch(e){}}
+function clearResults(){CATS.forEach(({id})=>{const d=S[id];if(!d)return;d.r={};d.k={};d.go=[];d.tm={}})}
 async function save(c){
  const ids=c?[c]:CATS.map(x=>x.id);
  guardarCopia();
@@ -214,7 +215,7 @@ function render(){
   let body;
   if(!listo)body='<p class="sub">Cargando los datos…</p>';
   else if(login)body=loginView();
-  else body=(view==='cal'?calView():view==='panel'?panelView():catView(view))+(isAdm()?'<button class="reset">Borrar todos los datos</button> <button class="lk" data-logout>Cerrar sesión</button>':'');
+  else body=(view==='cal'?calView():view==='panel'?panelView():catView(view))+(isAdm()?'<button class="reset">Borrar resultados</button> <button class="lk" data-logout>Cerrar sesión</button>':'');
   document.getElementById('app').innerHTML=(sinConexion?'<p class="sub">Sin conexión: se muestran los últimos datos guardados en este dispositivo.</p>':'')+body;
   document.getElementById('adm').hidden=!isAdm();
   if(listo&&!isAdm()&&!login)ro()}
@@ -226,7 +227,7 @@ document.addEventListener('click',e=>{
   const tmb=e.target.closest('[data-tm]');if(tmb)tmAction(pc,pm,tmb.dataset.tm);
   if(e.target.dataset.add!==undefined){const p=document.getElementById('gp').value.trim().slice(0,MAX_PLAYER);if(p){const g={m:pm,t:+document.getElementById('gt').value,p,min:cleanMin(document.getElementById('gm').value),hf:0},tt=tmState(pc,pm);if(g.min)g.hf=tt.ph!=='idle'?tt.h:0;else if(tt.ph!=='idle'){const q=tmGoalMin(pc,pm);g.min=q.min;g.hf=q.hf}S[pc].go.push(g);setScore(pc,matchList(pc).find(x=>x.key===pm));save(pc);render()}}
   const dl=e.target.closest('[data-del]');if(dl){S[pc].go.splice(+dl.dataset.del,1);setScore(pc,matchList(pc).find(x=>x.key===pm));save(pc);render()}
-  if(e.target.classList.contains('reset')&&confirm('¿Borrar todos los equipos y resultados?')){S=fresh();save();render()}});
+  if(e.target.classList.contains('reset')&&confirm('¿Borrar todos los resultados? Se conservan equipos, logos y horarios.')){clearResults();save();render()}});
 document.addEventListener('change',e=>{
   const t=e.target,c=(view==='panel'?pc:view);
   if(t.id==='fi'){logoUp(t.files[0],c);return}

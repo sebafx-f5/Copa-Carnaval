@@ -8,7 +8,12 @@ const QF=[[[0,0],[1,1]],[[1,0],[0,1]],[[2,0],[3,1]],[[3,0],[2,1]]];
 const SF=[['qf0','qf2'],['qf1','qf3']];
 const SF2=[[[0,0],[1,1]],[[1,0],[0,1]]];
 const MAX_NAME=30,MAX_PLAYER=40,MAX_LOGO_BYTES=5*1024*1024,MAX_LOGO_CHARS=100000;
-let S,view='cal',session=null,listo=false;
+const DIA_FECHA=['2026-12-25','2026-12-26','2026-12-27','2026-12-28','2026-12-29','2026-12-30'];
+const DIA_NOMBRE=['Viernes 25/12','Sábado 26/12','Domingo 27/12','Lunes 28/12','Martes 29/12','Miércoles 30/12'];
+const INICIO=new Date('2026-12-25T00:00:00-03:00').getTime(),FIN_EVENTO=new Date('2026-12-31T00:00:00-03:00').getTime();
+const FMT_AR=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Buenos_Aires',year:'numeric',month:'2-digit',day:'2-digit'});
+const fechaAR=()=>FMT_AR.format(new Date());
+let S,view='cal',session=null,listo=false,homeKey='',verApp=false;
 function fresh(){const o={};CATS.forEach(c=>{o[c.id]={t:Array.from({length:c.g*3+(c.id==='mb'?2:0)},(_,i)=>i<c.g*3?'Equipo '+L[Math.floor(i/3)]+(i%3+1):'Ascenso '+(i-c.g*3+1)),r:{},k:{},l:{},go:[],tm:{},hr:{}}});return o}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cleanScore=v=>{const s=String(v??'').trim();return/^\d{1,2}$/.test(s)?String(+s):''};
@@ -145,19 +150,58 @@ function catView(c){
   h+='<div class="col"><small>Final, día 6</small>'+koMatch(c,'fin','',true);
   const ch=win(c,'fin');if(ch!=null)h+='<div class="mt champ"><div class="d">Campeón</div><b class="cb">'+esc(S[c].t[ch])+'</b></div>';
   h+='</div></div>'+scorersView(c);return h}
+function calDays(){
+ const days=[[],[],[],[],[],[]];
+ CATS.forEach(cat=>{const c=cat.id,d=S[c];
+  for(let g=0;g<cat.g;g++)PAIRS.forEach((p,m)=>{const r=d.r[g+'-'+m];days[m].push({cat:cat.n,tag:'Grupo '+L[g],a:esc(d.t[g*3+p[0]]),b:esc(d.t[g*3+p[1]]),sc:played(r)?r[0]+' - '+r[1]:'',c,k:g+'-'+m,hr:S[c].hr[g+'-'+m]})});
+  const add=(day,id,tag)=>{const p=parts(c,id),r=d.k[id];days[day].push({cat:cat.n,tag,a:tn(c,p[0]),b:tn(c,p[1]),sc:koTxt(c,id),c,k:id,hr:S[c].hr[id]})};
+  if(cat.g===4)for(let i=0;i<4;i++)add(3,'qf'+i,'CF'+(i+1));
+  add(4,'sf0','SF1');add(4,'sf1','SF2');add(5,'fin','Final')});
+ days.forEach(x=>x.sort((a,b)=>((a.hr&&a.hr.h)||'99:99').localeCompare((b.hr&&b.hr.h)||'99:99')||((a.hr&&a.hr.c)||'').localeCompare((b.hr&&b.hr.c)||'')));
+ return days}
 function calView(){
-  const days=[[],[],[],[],[],[]],nm=['Viernes 25/12 · Fase de grupos, fecha 1','Sábado 26/12 · Fase de grupos, fecha 2','Domingo 27/12 · Fase de grupos, fecha 3','Cuartos de final · fecha a definir','Semifinales · fecha a definir','Finales · fecha a definir'];
-  CATS.forEach(cat=>{const c=cat.id,d=S[c];
-   for(let g=0;g<cat.g;g++)PAIRS.forEach((p,m)=>{const r=d.r[g+'-'+m];days[m].push({cat:cat.n,tag:'Grupo '+L[g],a:esc(d.t[g*3+p[0]]),b:esc(d.t[g*3+p[1]]),sc:played(r)?r[0]+' - '+r[1]:'',c,k:g+'-'+m,hr:S[c].hr[g+'-'+m]})});
-   const add=(day,id,tag)=>{const p=parts(c,id),r=d.k[id];days[day].push({cat:cat.n,tag,a:tn(c,p[0]),b:tn(c,p[1]),sc:koTxt(c,id),c,k:id,hr:S[c].hr[id]})};
-   if(cat.g===4)for(let i=0;i<4;i++)add(3,'qf'+i,'CF'+(i+1));
-   add(4,'sf0','SF1');add(4,'sf1','SF2');add(5,'fin','Final')});
-  let h='<h2 class="d">Calendario</h2><p class="sub">Cada grupo juega un partido por día y un equipo descansa.</p>';
-  days.forEach((x,i)=>{x.sort((a,b)=>((a.hr&&a.hr.h)||'99:99').localeCompare((b.hr&&b.hr.h)||'99:99')||((a.hr&&a.hr.c)||'').localeCompare((b.hr&&b.hr.c)||''));h+='<h3 class="d">Día '+(i+1)+' <span class="dn">'+nm[i]+'</span></h3><div class="cal">';
-   x.forEach(m=>h+='<div class="row"><span class="t">'+hrTxt(m.hr,m.c)+m.cat+', '+m.tag+'</span><span>'+m.a+' <span class="mu">vs</span> '+m.b+'</span><b>'+m.sc+'</b>'+(m.k?'<span class="tmc" data-c="'+m.c+'" data-tmc="'+m.k+'">'+tmLabel(m.c,m.k)+'</span>':'')+'</div>');
-   h+='</div>'});
-  if(S.mb.t.length>6){h+='<h3 class="d">Promoción <span class="dn">fecha a definir</span></h3><div class="cal">';[0,1].forEach(i=>{const id='pr'+i,p=parts('mb',id);h+='<div class="row"><span class="t">'+hrTxt(S.mb.hr[id],'mb')+'Fútbol 11 Masc. División II, Promoción</span><span>'+tn('mb',p[0])+' <span class="mu">vs</span> '+tn('mb',p[1])+'</span><b>'+koTxt('mb',id)+'</b><span class="tmc" data-c="mb" data-tmc="'+id+'">'+tmLabel('mb',id)+'</span></div>'});h+='</div>'}
-  return h}
+ const days=calDays(),nm=['Viernes 25/12 · Fase de grupos, fecha 1','Sábado 26/12 · Fase de grupos, fecha 2','Domingo 27/12 · Fase de grupos, fecha 3','Cuartos de final · fecha a definir','Semifinales · fecha a definir','Finales · fecha a definir'];
+ let h='<h2 class="d">Calendario</h2><p class="sub">Cada grupo juega un partido por día y un equipo descansa.</p>';
+ days.forEach((x,i)=>{h+='<h3 class="d">Día '+(i+1)+' <span class="dn">'+nm[i]+'</span></h3><div class="cal">';
+  x.forEach(m=>h+='<div class="row"><span class="t">'+hrTxt(m.hr,m.c)+m.cat+', '+m.tag+'</span><span>'+m.a+' <span class="mu">vs</span> '+m.b+'</span><b>'+m.sc+'</b>'+(m.k?'<span class="tmc" data-c="'+m.c+'" data-tmc="'+m.k+'">'+tmLabel(m.c,m.k)+'</span>':'')+'</div>');
+  h+='</div>'});
+ if(S.mb.t.length>6){h+='<h3 class="d">Promoción <span class="dn">fecha a definir</span></h3><div class="cal">';[0,1].forEach(i=>{const id='pr'+i,p=parts('mb',id);h+='<div class="row"><span class="t">'+hrTxt(S.mb.hr[id],'mb')+'Fútbol 11 Masc. División II, Promoción</span><span>'+tn('mb',p[0])+' <span class="mu">vs</span> '+tn('mb',p[1])+'</span><b>'+koTxt('mb',id)+'</b><span class="tmc" data-c="mb" data-tmc="'+id+'">'+tmLabel('mb',id)+'</span></div>'});h+='</div>'}
+ return h}
+function updCd(now){
+ const s=Math.floor(Math.max(0,INICIO-now)/1000),set=(id,v)=>{const el=document.getElementById(id);if(el)el.textContent=v};
+ set('cd-d',String(Math.floor(s/86400)).padStart(2,'0'));
+ set('cd-h',String(Math.floor(s%86400/3600)).padStart(2,'0'));
+ set('cd-m',String(Math.floor(s%3600/60)).padStart(2,'0'));
+ set('cd-s',String(s%60).padStart(2,'0'));
+}
+function renderHome(force){
+ const el=document.getElementById('inicio');if(!el)return;
+ const now=Date.now(),pre=now<INICIO;
+ document.body.classList.toggle('pre-evento',pre&&!verApp);
+ if(pre){
+  if(force||homeKey!=='pre'){
+   el.innerHTML='<section class="homebox" aria-label="Cuenta regresiva para el inicio"><p class="hb-k">Falta para el arranque</p><div class="cd" role="timer"><div><b class="d" id="cd-d">00</b><span>días</span></div><div><b class="d" id="cd-h">00</b><span>horas</span></div><div><b class="d" id="cd-m">00</b><span>min</span></div><div><b class="d" id="cd-s">00</b><span>seg</span></div></div><p class="hb-s">Viernes 25/12 · 00:00 hs · Club Rivadavia Lincoln</p></section>';
+   homeKey='pre'}
+  updCd(now);return}
+ if(now>=FIN_EVENTO){
+  if(force||homeKey!=='bye'){el.innerHTML='<section class="homebox homebye" aria-label="Fin del torneo"><p class="hb-k">Copa Carnaval 2026</p><h3 class="d">Gracias, nos vemos en el 2027</h3></section>';homeKey='bye'}
+  return}
+ const f=fechaAR(),i=DIA_FECHA.indexOf(f),nom=i>=0?DIA_NOMBRE[i]:f,key='day:'+f;
+ if(!force&&key===homeKey)return;
+ let ms=[];
+ if(listo&&i>=0){ms=calDays()[i];if(i>=3)ms=ms.filter(m=>m.hr&&m.hr.h)}
+ let inner;
+ if(!listo)inner='<p class="hmsg">Cargando los partidos…</p>';
+ else if(!ms.length)inner='<p class="hmsg">Hoy no hay partidos programados.</p>';
+ else{
+  inner='<div class="hlist">';
+  ms.forEach(m=>{
+   const hora=m.hr&&m.hr.h?m.hr.h+' hs':'A definir',cancha=(m.hr&&m.hr.c)||CANCHA[m.c].n,st=tmLabel(m.c,m.k);
+   inner+='<div class="hrow"><span class="hh">'+esc(hora)+'</span><div class="hinfo"><span class="hmeta">'+esc(cancha)+' · '+esc(m.cat+', '+m.tag)+'</span><span class="hteams">'+m.a+' <span class="mu">vs</span> '+m.b+'</span></div>'+(m.sc?'<b class="hsc">'+esc(m.sc)+'</b>':'')+(st?'<span class="tmc" data-c="'+m.c+'" data-tmc="'+m.k+'">'+st+'</span>':'')+'</div>'});
+  inner+='</div>'}
+ el.innerHTML='<section class="homebox homedy" aria-label="Partidos de hoy"><p class="hb-k">Hoy</p><h3 class="d">'+esc(nom)+'</h3>'+inner+'</section>';
+ homeKey=key;
+}
 function stageDone(i){
   if(i<3)return CATS.every(c=>{for(let g=0;g<c.g;g++)if(!played(S[c.id].r[g+'-'+i]))return false;return true});
   const ids=i===3?['qf0','qf1','qf2','qf3']:i===4?['sf0','sf1']:['fin'];
@@ -223,9 +267,10 @@ function render(){
   else body=(view==='cal'?calView():view==='panel'?panelView():catView(view))+(isAdm()?'<button class="reset">Borrar resultados</button> <button class="lk" data-logout>Cerrar sesión</button>':'');
   document.getElementById('app').innerHTML=(sinConexion?'<p class="sub">Sin conexión: se muestran los últimos datos guardados en este dispositivo.</p>':'')+body;
   document.getElementById('adm').hidden=!isAdm();
-  if(listo&&!isAdm()&&!login)ro()}
+  if(listo&&!isAdm()&&!login)ro();
+  renderHome(true)}
 document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-v]');if(b){view=b.dataset.v;render();if(b.dataset.jump)document.getElementById('tabs').scrollIntoView({behavior:'smooth',block:'start'});else scrollTo(0,0)}
+  const b=e.target.closest('[data-v]');if(b){if(b.dataset.jump)verApp=true;view=b.dataset.v;render();if(b.dataset.jump)document.getElementById('tabs').scrollIntoView({behavior:'smooth',block:'start'});else scrollTo(0,0)}
   const gl=e.target.closest('[data-gl]');if(gl){pc=view;pm=gl.dataset.gl;view='panel';render();scrollTo(0,0)}
   const u=e.target.closest('[data-up]');if(u){upIdx=+u.dataset.up;document.getElementById('fi').click()}
   if(e.target.closest('[data-logout]'))db.auth.signOut();
@@ -269,4 +314,5 @@ setInterval(()=>{
  if(isAdm())CATS.forEach(({id:c})=>Object.keys(S[c].tm).forEach(k=>{const t=S[c].tm[k];if(t.ph==='play'&&tmMin(c,k)>=HALF+t.ex){S[c].tm[k]=Object.assign({},t,{e:HALF+t.ex,ph:t.h===1?'ht':'end'});cambios.add(c)}}));
  cambios.forEach(c=>save(c));
  if(cambios.size)render();
- document.querySelectorAll('[data-tmc]').forEach(el=>el.textContent=tmLabel(el.dataset.c,el.dataset.tmc))},1000);
+ document.querySelectorAll('[data-tmc]').forEach(el=>el.textContent=tmLabel(el.dataset.c,el.dataset.tmc));
+ renderHome()},1000);

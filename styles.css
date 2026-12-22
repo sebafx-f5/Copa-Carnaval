@@ -6,18 +6,19 @@ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:en
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif}
 .d{font-family:"Big Shoulders Display","Arial Narrow",sans-serif;font-weight:800;line-height:.88;letter-spacing:-.5px}
 .hero{background:#000;color:#F2F2EE;padding:48px 24px 36px}
+.hero .in{display:flex;flex-direction:column;align-items:center;text-align:center}
 .in{max-width:1120px;margin:auto}
-.hl{display:flex;align-items:center;gap:clamp(16px,4vw,40px)}.hl img{width:clamp(110px,20vw,200px);height:auto;flex:none}
+.hl{display:flex;align-items:center;justify-content:center;gap:clamp(16px,4vw,40px);flex-wrap:wrap}.hl img{width:clamp(110px,20vw,200px);height:auto;flex:none}
 .hero h1{font-size:clamp(84px,22vw,230px);margin:0;color:var(--y)}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .hero p{font-size:clamp(14px,3vw,24px);margin:18px 0 0;color:#8F8F89}
-.stats{display:flex;gap:clamp(24px,6vw,72px);margin-top:40px;flex-wrap:wrap}
+.stats{display:flex;gap:clamp(24px,6vw,72px);margin-top:40px;flex-wrap:wrap;justify-content:center}
 .stats b{display:block;font-size:clamp(44px,7vw,72px)}
 .stats span{color:#7C7C77;font-size:14px}
 .cta{display:inline-flex;align-items:center;justify-content:center;margin-top:30px;max-width:100%;font:800 clamp(16px,4vw,19px) Manrope,sans-serif;background:var(--y);color:#0C0C0C;border:0;border-radius:10px;padding:15px 24px;cursor:pointer;white-space:nowrap}
-.track{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:44px}
+.track{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:44px;width:100%}
 .track i{height:10px;background:#2A2A2A;border-radius:2px}
 .track i.on{background:var(--y)}
-.lab{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:10px;font-size:12px;color:#7C7C77}
+.lab{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:10px;font-size:12px;color:#7C7C77;width:100%}
 nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
 nav .in{display:flex;gap:28px;padding:0 24px;overflow-x:auto}
 nav button{font:700 15px Manrope,sans-serif;background:none;border:0;color:var(--mute);padding:18px 0 15px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
@@ -93,3 +94,30 @@ nav .in{padding:0 16px;gap:22px}
 .dn{font-size:20px;color:var(--mute);font-weight:600}
 .cb{font-size:22px}
 .sl{font-size:20px;font-weight:700;margin:0}
+.homebox{margin-top:28px;background:var(--y);color:#0C0C0C;border-radius:14px;padding:22px 24px;max-width:760px;width:100%}
+.homebox .hb-k{margin:0;font:800 12px Manrope,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#4B4700}
+.homebox h3.d{font-size:clamp(34px,6vw,56px);margin:4px 0 0;color:#0C0C0C}
+.homebox .hb-s{margin:8px 0 0;font-size:14px;color:#4B4700}
+.cd{display:flex;gap:clamp(14px,4vw,32px);margin-top:12px;flex-wrap:wrap}
+.cd div{display:flex;flex-direction:column;align-items:center;min-width:54px}
+.cd b{font-size:clamp(48px,11vw,86px);line-height:1;font-variant-numeric:tabular-nums}
+.cd span{font-size:12px;font-weight:700;color:#4B4700;text-transform:uppercase;letter-spacing:.08em}
+.hlist{margin-top:14px;border-top:2px solid rgba(0,0,0,.25)}
+.hrow{display:flex;align-items:baseline;gap:8px 14px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid rgba(0,0,0,.2)}
+.hh{font-weight:800;font-size:15px;min-width:62px}
+.hinfo{flex:1;min-width:180px;display:flex;flex-direction:column;line-height:1.3}
+.hmeta{font-size:12px;color:#4B4700}
+.hteams{font-weight:700}
+.hrow .hsc{margin-left:auto;font-weight:800;font-size:16px}
+.homebox .tmc{color:#0C0C0C}
+.homebox .mu{color:#5B5600}
+.homebox .lg{background:#0C0C0C;color:var(--y);margin-right:4px}
+.hmsg{margin:10px 0 0;font-weight:600}
+body.pre-evento nav,body.pre-evento main,body.pre-evento .track,body.pre-evento .lab{display:none}
+@media(max-width:480px){
+.homebox{padding:18px 16px;margin-top:22px}
+.cd{gap:10px;justify-content:space-between}
+.cd div{min-width:0;flex:1}
+.hh{min-width:52px}
+.hrow .hsc{margin-left:0}
+}

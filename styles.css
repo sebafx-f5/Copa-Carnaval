@@ -60,6 +60,7 @@ img.lg{border-radius:0;background:none;object-fit:contain}
 .up{cursor:pointer;border:0;padding:0;background:none}.up .lg{width:44px;height:44px;font-size:14px;margin:0;outline:1.5px dashed var(--line)}
 .fm{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}.fm input,.fm select{font:inherit;background:var(--field);color:var(--ink);border:0;border-radius:6px;padding:9px 10px;max-width:100%}
 .btn{font:700 14px Manrope,sans-serif;background:var(--y);color:#0C0C0C;border:0;border-radius:6px;padding:9px 16px;cursor:pointer}
+.btn.sec{background:none;color:var(--ink);border:1.5px solid var(--line)}
 .gl{display:flex;gap:12px;padding:9px 0;border-top:1px solid var(--line);align-items:center}.gl button{margin-left:auto;background:none;border:0;color:var(--mute);cursor:pointer;font:inherit}
 .ro{display:inline-block;background:none!important;text-align:center}.nm.ro{text-align:left;padding:4px 0;margin:0}
 .gs{white-space:normal!important;font-size:12px;color:var(--mute);line-height:1.35;padding-bottom:4px}.m .gs.a{text-align:right}

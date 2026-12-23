@@ -41,6 +41,7 @@ tr.q td:first-child{box-shadow:inset 4px 0 var(--y);padding-left:10px}
 tr.q td:last-child,tr.q .nm{font-weight:800}
 tr.el td{color:#E0524B}
 tr.el td:first-child{box-shadow:inset 4px 0 #E0524B;padding-left:10px}
+table.tg th:nth-child(2),table.tg td:nth-child(2){text-align:left}
 .nm{width:100%;font:inherit;color:inherit;background:transparent;border:1px solid transparent;border-radius:6px;padding:4px 6px;margin-left:-6px}
 .nm:hover{border-color:var(--line)}
 .m{display:grid;grid-template-columns:34px 1fr 44px 44px 1fr;gap:6px;align-items:center;padding:7px 0;border-top:1px solid var(--line);font-size:14px}

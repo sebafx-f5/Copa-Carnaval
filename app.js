@@ -296,9 +296,7 @@ document.addEventListener('click',e=>{
   if(e.target.closest('[data-wa-home]')){shareWa('Copa Carnaval 2026 · Hoy · '+homeTitle,homeMatches);return}
   if(e.target.closest('#installBtn')){
    if(deferredPrompt){const p=deferredPrompt;deferredPrompt=null;p.prompt();Promise.resolve(p.userChoice).finally(()=>{const b=instBtn();if(b)b.hidden=true})}
-   else if(esIOS()){const m=document.getElementById('iosInstall');if(m){m.hidden=false;const c=m.querySelector('[data-close-modal]');if(c)c.focus()}}
    return}
-  if(e.target.closest('[data-close-modal]')||e.target.id==='iosInstall'){const m=document.getElementById('iosInstall');if(m)m.hidden=true;return}
   const b=e.target.closest('[data-v]');if(b){if(b.dataset.jump)verApp=true;view=b.dataset.v;render();if(b.dataset.jump)document.getElementById('tabs').scrollIntoView({behavior:'smooth',block:'start'});else scrollTo(0,0)}
   const gl=e.target.closest('[data-gl]');if(gl){pc=view;pm=gl.dataset.gl;view='panel';render();scrollTo(0,0)}
   const u=e.target.closest('[data-up]');if(u){upIdx=+u.dataset.up;document.getElementById('fi').click()}
@@ -338,11 +336,9 @@ let deferredPrompt=null;
 const instBtn=()=>document.getElementById('installBtn');
 const esStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const esIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-function verInstalar(){const b=instBtn();if(b&&!esStandalone())b.hidden=false}
+function verInstalar(){const b=instBtn();if(b&&!esStandalone()&&!esIOS())b.hidden=false}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e;verInstalar()});
 addEventListener('appinstalled',()=>{deferredPrompt=null;const b=instBtn();if(b)b.hidden=true});
-addEventListener('keydown',e=>{if(e.key==='Escape'){const m=document.getElementById('iosInstall');if(m&&!m.hidden)m.hidden=true}});
-if(esIOS()&&!esStandalone())verInstalar();
 S=fresh();
 render();
 cargar();

@@ -4,7 +4,7 @@ const db=window.supabase.createClient(SB_URL,SB_KEY);
 const CATS=[{id:'ma',n:'Fútbol 11 Masc. División I',g:4},{id:'mb',n:'Fútbol 11 Masc. División II',g:2},{id:'f',n:'Fútbol 6 Fem. Libre',g:2},{id:'p',n:'Fútbol 6 Fem. Promocional',g:2}];
 const ng=c=>CATS.find(x=>x.id===c).g;
 const L='ABCD',PAIRS=[[0,1],[1,2],[2,0]];
-const QF=[[[0,0],[1,1]],[[1,0],[0,1]],[[2,0],[3,1]],[[3,0],[2,1]]];
+const QF=[[1,8],[2,7],[3,6],[4,5]];
 const SF=[['qf0','qf2'],['qf1','qf3']];
 const SF2=[[[0,0],[1,1]],[[1,0],[0,1]]];
 const MAX_NAME=30,MAX_PLAYER=40,MAX_LOGO_BYTES=5*1024*1024,MAX_LOGO_CHARS=100000;
@@ -104,13 +104,19 @@ function stand(c,g){
   rows.sort((a,b)=>b.pts-a.pts||(b.gf-b.gc)-(a.gf-a.gc)||b.gf-a.gf||d.t[a.i].localeCompare(d.t[b.i]));
   return{rows,done:n===3}}
 function slot(c,[g,pos]){const s=stand(c,g);return s.done?{i:s.rows[pos].i,l:null}:{i:null,l:(pos+1)+'º Grupo '+L[g]}}
+function qualRank(c){
+  const q=[];
+  for(let g=0;g<ng(c);g++){const s=stand(c,g);if(!s.done)return null;s.rows.slice(0,2).forEach(r=>q.push(r))}
+  q.sort((a,b)=>b.pts-a.pts||(b.gf-b.gc)-(a.gf-a.gc)||b.gf-a.gf||S[c].t[a.i].localeCompare(S[c].t[b.i]));
+  return q.map(r=>r.i)}
+function slotRank(c,pos){const q=qualRank(c);return q?{i:q[pos-1],l:null}:{i:null,l:pos+'º clasificado'}}
 function parts(c,id){
   if(c==='mb'&&id[0]==='p'){
    const pd=S.mb.pd;
    const i=+id[2];
    if(pd!=='a'&&pd!=='b')return[{i:null,l:'3º Grupo A o B'},{i:6+i,l:null}];
    const a=pd==='b'?1-i:i;return[slot(c,[i,2]),{i:6+a,l:null}]}
-  if(id[0]==='q'){const m=QF[+id[2]];return[slot(c,m[0]),slot(c,m[1])]}
+  if(id[0]==='q'){const m=QF[+id[2]];return[slotRank(c,m[0]),slotRank(c,m[1])]}
   if(id[0]==='s'&&ng(c)===2){const m=SF2[+id[2]];return[slot(c,m[0]),slot(c,m[1])]}
   if(id[0]==='s'){return SF[+id[2]].map(x=>({i:win(c,x),l:'Ganador CF'+(+x[2]+1)}))}
   return['sf0','sf1'].map((x,k)=>({i:win(c,x),l:'Ganador SF'+(k+1)}))}
@@ -146,10 +152,17 @@ function koMatch(c,id,title,big){
   if(ok&&played(r)&&+r[0]===+r[1]){const pn=S[c].k[id+'pn']||['',''];
    h+='<div class="pen">Penales: <input class="sc" type="number" min="0" max="99" inputmode="numeric" aria-label="Penales local" value="'+pn[0]+'" data-kp="'+id+'" data-s="0"> - <input class="sc" type="number" min="0" max="99" inputmode="numeric" aria-label="Penales visitante" value="'+pn[1]+'" data-kp="'+id+'" data-s="1"></div>'}
   return h+(id[0]==='p'&&w!=null?'<div class="gs">'+(w>=6?'Asciende':'Se queda en División II')+'</div>':'')+'</div>'}
+function tablaGeneral(c){
+  const rows=[];let prov=false;
+  for(let g=0;g<ng(c);g++){const s=stand(c,g);if(!s.done)prov=true;s.rows.forEach((r,k)=>rows.push({...r,g,k,ok:s.done}))}
+  rows.sort((a,b)=>b.pts-a.pts||(b.gf-b.gc)-(a.gf-a.gc)||b.gf-a.gf||S[c].t[a.i].localeCompare(S[c].t[b.i]));
+  let h='<h3 class="d">Tabla general'+(prov?' <span class="dn">provisoria</span>':'')+'</h3><table class="tg"><tr><th>#</th><th>Equipo</th><th>Grupo</th><th>PJ</th><th>DG</th><th>Pts</th></tr>';
+  rows.forEach((r,p)=>{const dg=r.gf-r.gc,cls=r.ok&&r.k<2?'q':p===rows.length-1?'el':'';h+='<tr'+(cls?' class="'+cls+'"':'')+'><td>'+(p+1)+'</td><td><span class="tf">'+lg(c,r.i)+esc(S[c].t[r.i])+'</span></td><td>'+L[r.g]+'</td><td>'+r.pj+'</td><td>'+(dg>0?'+':'')+dg+'</td><td><b>'+r.pts+'</b></td></tr>'});
+  return h+'</table>'}
 function catView(c){
   const n=ng(c),cat=CATS.find(x=>x.id===c);
   const cnH=c==='mb'?'<span class="cn cn-aux">Grupos: Cancha auxiliar</span> <span class="cn cn-pri">Promoción, semis y final: Cancha principal</span>':'<span class="cn cn-'+CANCHA[c].k+'">'+CANCHA[c].n+'</span>';
-  let h='<h2 class="d">'+cat.n+'</h2>'+cnH+'<p class="sub">'+(c==='f'||c==='p'?'Fútbol 6 femenino':'Fútbol 11 masculino')+'. '+n+' grupos de 3 equipos. Clasifican los dos primeros.</p><h3 class="d">Fase de grupos</h3><div class="groups">';
+  let h='<h2 class="d">'+cat.n+'</h2>'+cnH+'<p class="sub">'+(c==='f'||c==='p'?'Fútbol 6 femenino':'Fútbol 11 masculino')+'. '+n+' grupos de 3 equipos. Clasifican los dos primeros.</p>'+(c==='ma'?tablaGeneral(c):'')+'<h3 class="d">Fase de grupos</h3><div class="groups">';
   for(let g=0;g<n;g++)h+=groupBlock(c,g);
   h+='</div><h3 class="d">Fase final</h3><div class="br">';
   if(n===4){h+='<div class="col"><small>Cuartos de final, día 4</small>';for(let i=0;i<4;i++)h+=koMatch(c,'qf'+i);h+='</div>'}

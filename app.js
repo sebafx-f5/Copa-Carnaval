@@ -23,7 +23,7 @@ const cleanMin=v=>{const n=parseInt(v,10);return n>=1&&n<=200?String(n):''};
 const HALF=30;
 const CANCHA={ma:{n:'Cancha principal',k:'pri'},mb:{n:'Cancha auxiliar',k:'aux'},f:{n:'Sintéticas',k:'sin'},p:{n:'Sintéticas',k:'sin'}};
 const canchaClave=n=>n===CANCHA.ma.n?'pri':n===CANCHA.f.n?'sin':'aux';
-const canchaInfo=(c,k)=>{const hr=k&&S[c].hr[k];if(hr&&hr.c)return{n:hr.c,k:canchaClave(hr.c)};const n=c==='mb'&&/^(sf0|sf1|fin)$/.test(k||'')?CANCHA.ma.n:CANCHA[c].n;return{n,k:canchaClave(n)}};
+const canchaInfo=(c,k)=>{const hr=k&&S[c].hr[k];if(hr&&hr.c)return{n:hr.c,k:canchaClave(hr.c)};const n=c==='mb'&&/^(sf0|sf1|fin|pr0|pr1)$/.test(k||'')?CANCHA.ma.n:CANCHA[c].n;return{n,k:canchaClave(n)}};
 function tmState(c,k){return S[c].tm[k]||{h:1,ph:'idle',s:0,e:0,ex:0}}
 function tmMin(c,k){const t=tmState(c,k);return t.ph==='play'?t.e+(Date.now()-t.s)/60000:t.e}
 function tmLabel(c,k){const t=tmState(c,k);if(t.ph==='idle')return '';if(t.ph==='end')return 'Finalizado';if(t.ph==='ht')return 'Entretiempo';const m=Math.min(Math.floor(tmMin(c,k))+1,HALF+t.ex);return 'En juego · '+(t.h===1?'1T ':'2T ')+(m>HALF?HALF+'+'+(m-HALF):m)+'’'}
@@ -148,7 +148,7 @@ function koMatch(c,id,title,big){
   return h+(id[0]==='p'&&w!=null?'<div class="gs">'+(w>=6?'Asciende':'Se queda en División II')+'</div>':'')+'</div>'}
 function catView(c){
   const n=ng(c),cat=CATS.find(x=>x.id===c);
-  const cnH=c==='mb'?'<span class="cn cn-aux">Grupos y promoción: Cancha auxiliar</span> <span class="cn cn-pri">Semis y final: Cancha principal</span>':'<span class="cn cn-'+CANCHA[c].k+'">'+CANCHA[c].n+'</span>';
+  const cnH=c==='mb'?'<span class="cn cn-aux">Grupos: Cancha auxiliar</span> <span class="cn cn-pri">Promoción, semis y final: Cancha principal</span>':'<span class="cn cn-'+CANCHA[c].k+'">'+CANCHA[c].n+'</span>';
   let h='<h2 class="d">'+cat.n+'</h2>'+cnH+'<p class="sub">'+(c==='f'||c==='p'?'Fútbol 6 femenino':'Fútbol 11 masculino')+'. '+n+' grupos de 3 equipos. Clasifican los dos primeros.</p><h3 class="d">Fase de grupos</h3><div class="groups">';
   for(let g=0;g<n;g++)h+=groupBlock(c,g);
   h+='</div><h3 class="d">Fase final</h3><div class="br">';

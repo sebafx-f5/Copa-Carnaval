@@ -22,6 +22,8 @@ const cleanLogo=u=>typeof u==='string'&&u.length<=MAX_LOGO_CHARS&&/^data:image\/
 const cleanMin=v=>{const n=parseInt(v,10);return n>=1&&n<=200?String(n):''};
 const HALF=30;
 const CANCHA={ma:{n:'Cancha principal',k:'pri'},mb:{n:'Cancha auxiliar',k:'aux'},f:{n:'Sintéticas',k:'sin'},p:{n:'Sintéticas',k:'sin'}};
+const canchaClave=n=>n===CANCHA.ma.n?'pri':n===CANCHA.f.n?'sin':'aux';
+const canchaInfo=(c,k)=>{const hr=k&&S[c].hr[k];if(hr&&hr.c)return{n:hr.c,k:canchaClave(hr.c)};const n=c==='mb'&&/^(sf0|sf1|fin)$/.test(k||'')?CANCHA.ma.n:CANCHA[c].n;return{n,k:canchaClave(n)}};
 function tmState(c,k){return S[c].tm[k]||{h:1,ph:'idle',s:0,e:0,ex:0}}
 function tmMin(c,k){const t=tmState(c,k);return t.ph==='play'?t.e+(Date.now()-t.s)/60000:t.e}
 function tmLabel(c,k){const t=tmState(c,k);if(t.ph==='idle')return '';if(t.ph==='end')return 'Finalizado';if(t.ph==='ht')return 'Entretiempo';const m=Math.min(Math.floor(tmMin(c,k))+1,HALF+t.ex);return 'En juego · '+(t.h===1?'1T ':'2T ')+(m>HALF?HALF+'+'+(m-HALF):m)+'’'}
@@ -39,7 +41,7 @@ function tmAction(c,k,a){
  if(!n)return;
  S[c].tm[k]=n;save(c);render()}
 function koTxt(c,id){const r=S[c].k[id];if(!played(r))return '';const pn=S[c].k[id+'pn'];return r[0]+' - '+r[1]+(+r[0]===+r[1]&&Array.isArray(pn)&&played(pn)?' (pen. '+pn[0]+' - '+pn[1]+')':'')}
-function hrTxt(hr,c){return (hr&&hr.h?hr.h+' hs':'Horario a definir')+' · <span class="cn cn-'+CANCHA[c].k+'">'+esc((hr&&hr.c)||CANCHA[c].n)+'</span> · '}
+function hrTxt(c,k){const hr=S[c].hr[k]||{},ch=canchaInfo(c,k);return (hr.h?hr.h+' hs':'Horario a definir')+' · <span class="cn cn-'+ch.k+'">'+esc(ch.n)+'</span> · '}
 function tmRow(c,k){
  const l=tmLabel(c,k);
  if(!l)return '';
@@ -141,7 +143,8 @@ function koMatch(c,id,title,big){
   return h+(id[0]==='p'&&w!=null?'<div class="gs">'+(w>=6?'Asciende':'Se queda en División II')+'</div>':'')+'</div>'}
 function catView(c){
   const n=ng(c),cat=CATS.find(x=>x.id===c);
-  let h='<h2 class="d">'+cat.n+'</h2><span class="cn cn-'+CANCHA[c].k+'">'+CANCHA[c].n+'</span><p class="sub">'+(c==='f'||c==='p'?'Fútbol 6 femenino':'Fútbol 11 masculino')+'. '+n+' grupos de 3 equipos. Clasifican los dos primeros.</p><h3 class="d">Fase de grupos</h3><div class="groups">';
+  const cnH=c==='mb'?'<span class="cn cn-aux">Grupos y promoción: Cancha auxiliar</span> <span class="cn cn-pri">Semis y final: Cancha principal</span>':'<span class="cn cn-'+CANCHA[c].k+'">'+CANCHA[c].n+'</span>';
+  let h='<h2 class="d">'+cat.n+'</h2>'+cnH+'<p class="sub">'+(c==='f'||c==='p'?'Fútbol 6 femenino':'Fútbol 11 masculino')+'. '+n+' grupos de 3 equipos. Clasifican los dos primeros.</p><h3 class="d">Fase de grupos</h3><div class="groups">';
   for(let g=0;g<n;g++)h+=groupBlock(c,g);
   h+='</div><h3 class="d">Fase final</h3><div class="br">';
   if(n===4){h+='<div class="col"><small>Cuartos de final, día 4</small>';for(let i=0;i<4;i++)h+=koMatch(c,'qf'+i);h+='</div>'}
@@ -160,7 +163,7 @@ function calDays(){
  days.forEach(x=>x.sort((a,b)=>((a.hr&&a.hr.h)||'99:99').localeCompare((b.hr&&b.hr.h)||'99:99')||((a.hr&&a.hr.c)||'').localeCompare((b.hr&&b.hr.c)||'')));
  return days}
 function waLine(m){
- const hora=m.hr&&m.hr.h?m.hr.h+' hs':'A definir',cancha=(m.hr&&m.hr.c)||CANCHA[m.c].n;
+ const hora=m.hr&&m.hr.h?m.hr.h+' hs':'A definir',cancha=canchaInfo(m.c,m.k).n;
  let l=(m.hr&&m.hr.h?hora+' · ':'')+cancha+' · '+m.cat+', '+m.tag+'\n'+m.ta+' vs '+m.tb;
  if(m.sc)l+=' ('+m.sc+')';
  return l}
@@ -175,9 +178,9 @@ function calView(){
  const sh=(key,label)=>'<button class="sh" type="button" data-wa="'+key+'" aria-label="Compartir '+label+' por WhatsApp">Compartir</button>';
  let h='<h2 class="d">Calendario</h2><p class="sub">Cada grupo juega un partido por día y un equipo descansa.</p>';
  days.forEach((x,i)=>{h+='<div class="dh"><h3 class="d">Día '+(i+1)+' <span class="dn">'+nm[i]+'</span></h3>'+sh(i,'los partidos del día '+(i+1))+'</div><div class="cal">';
-  x.forEach(m=>h+='<div class="row"><span class="t">'+hrTxt(m.hr,m.c)+m.cat+', '+m.tag+'</span><span>'+m.a+' <span class="mu">vs</span> '+m.b+'</span><b>'+m.sc+'</b>'+(m.k?'<span class="tmc" data-c="'+m.c+'" data-tmc="'+m.k+'">'+tmLabel(m.c,m.k)+'</span>':'')+'</div>');
+  x.forEach(m=>h+='<div class="row"><span class="t">'+hrTxt(m.c,m.k)+m.cat+', '+m.tag+'</span><span>'+m.a+' <span class="mu">vs</span> '+m.b+'</span><b>'+m.sc+'</b>'+(m.k?'<span class="tmc" data-c="'+m.c+'" data-tmc="'+m.k+'">'+tmLabel(m.c,m.k)+'</span>':'')+'</div>');
   h+='</div>'});
- if(S.mb.t.length>6){h+='<div class="dh"><h3 class="d">Promoción <span class="dn">fecha a definir</span></h3>'+sh('promo','los partidos de promoción')+'</div><div class="cal">';[0,1].forEach(i=>{const id='pr'+i,p=parts('mb',id);h+='<div class="row"><span class="t">'+hrTxt(S.mb.hr[id],'mb')+'Fútbol 11 Masc. División II, Promoción</span><span>'+tn('mb',p[0])+' <span class="mu">vs</span> '+tn('mb',p[1])+'</span><b>'+koTxt('mb',id)+'</b><span class="tmc" data-c="mb" data-tmc="'+id+'">'+tmLabel('mb',id)+'</span></div>'});h+='</div>'}
+ if(S.mb.t.length>6){h+='<div class="dh"><h3 class="d">Promoción <span class="dn">fecha a definir</span></h3>'+sh('promo','los partidos de promoción')+'</div><div class="cal">';[0,1].forEach(i=>{const id='pr'+i,p=parts('mb',id);h+='<div class="row"><span class="t">'+hrTxt('mb',id)+'Fútbol 11 Masc. División II, Promoción</span><span>'+tn('mb',p[0])+' <span class="mu">vs</span> '+tn('mb',p[1])+'</span><b>'+koTxt('mb',id)+'</b><span class="tmc" data-c="mb" data-tmc="'+id+'">'+tmLabel('mb',id)+'</span></div>'});h+='</div>'}
  return h}
 function shareDay(key){
  if(key==='promo'){
@@ -218,7 +221,7 @@ function renderHome(force){
   homeMatches=ms;
   inner='<div class="hlist">';
   ms.forEach(m=>{
-   const hora=m.hr&&m.hr.h?m.hr.h+' hs':'A definir',cancha=(m.hr&&m.hr.c)||CANCHA[m.c].n,st=tmLabel(m.c,m.k);
+   const hora=m.hr&&m.hr.h?m.hr.h+' hs':'A definir',cancha=canchaInfo(m.c,m.k).n,st=tmLabel(m.c,m.k);
    inner+='<div class="hrow"><span class="hh">'+esc(hora)+'</span><div class="hinfo"><span class="hmeta">'+esc(cancha)+' · '+esc(m.cat+', '+m.tag)+'</span><span class="hteams">'+m.a+' <span class="mu">vs</span> '+m.b+'</span></div>'+(m.sc?'<b class="hsc">'+esc(m.sc)+'</b>':'')+(st?'<span class="tmc" data-c="'+m.c+'" data-tmc="'+m.k+'">'+st+'</span>':'')+'</div>'});
   inner+='</div>'}
  el.innerHTML='<section class="homebox homedy" aria-label="Partidos de hoy"><div class="htop"><p class="hb-k">Hoy</p>'+(homeMatches.length?'<button class="sh" type="button" data-wa-home aria-label="Compartir los partidos de hoy por WhatsApp">Compartir por WhatsApp</button>':'')+'</div><h3 class="d">'+esc(nom)+'</h3>'+inner+'</section>';
@@ -258,7 +261,7 @@ function panelView(){
   h+='<h3 class="d">Goles</h3><div class="fm"><select data-pm aria-label="Partido">'+ms.map(x=>'<option value="'+x.key+'"'+(x.key===pm?' selected':'')+'>'+esc(x.label)+': '+esc(T[x.a])+' vs '+esc(T[x.b])+'</option>').join('')+'</select></div>';
   h+='<p class="sl">'+lg(c,m.a)+esc(T[m.a])+' '+(played(r)?r[0]+' - '+r[1]:'vs')+' '+lg(c,m.b)+esc(T[m.b])+'</p>';
   h+='<div class="fm">'+tmControls(c,pm)+'</div>';
-  h+='<div class="fm"><label class="dy">Hora <input type="time" class="mi" value="'+((S[c].hr[pm]||{}).h||'')+'" data-hr="'+pm+'" data-f="h"></label><label class="dy">Cancha <input maxlength="20" placeholder="'+CANCHA[c].n+'" value="'+esc((S[c].hr[pm]||{}).c||'')+'" data-hr="'+pm+'" data-f="c"></label></div>';
+  h+='<div class="fm"><label class="dy">Hora <input type="time" class="mi" value="'+((S[c].hr[pm]||{}).h||'')+'" data-hr="'+pm+'" data-f="h"></label><label class="dy">Cancha <input maxlength="20" placeholder="'+esc(canchaInfo(c,pm).n)+'" value="'+esc((S[c].hr[pm]||{}).c||'')+'" data-hr="'+pm+'" data-f="c"></label></div>';
   h+='<div class="fm"><select id="gt" aria-label="Equipo"><option value="'+m.a+'">'+esc(T[m.a])+'</option><option value="'+m.b+'">'+esc(T[m.b])+'</option></select><input id="gp" maxlength="'+MAX_PLAYER+'" placeholder="Jugador" aria-label="Jugador"><input id="gm" class="mi" type="number" min="1" max="200" placeholder="Min" aria-label="Minuto"><button class="btn" data-add>Agregar gol</button></div>';
   gl.forEach(g=>h+='<div class="gl"><span class="dy mn">'+gmin(g)+'</span><span>'+esc(g.p)+'</span><span class="dy">'+esc(T[g.t])+'</span><button data-del="'+g.i+'">Quitar</button></div>');
   return h+'<p class="sub">El resultado del partido se calcula con los goles cargados.</p>'}

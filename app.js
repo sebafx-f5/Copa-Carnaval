@@ -197,7 +197,7 @@ function updCd(now){
 function renderHome(force){
  const el=document.getElementById('inicio');if(!el)return;
  const now=Date.now(),pre=now<INICIO;
- document.body.classList.toggle('pre-evento',pre&&!verApp);
+ document.body.classList.toggle('pre-evento',pre&&!verApp&&!quiereAdmin()&&!isAdm());
  if(pre){
   if(force||homeKey!=='pre'){
    el.innerHTML='<section class="homebox" aria-label="Cuenta regresiva para el inicio"><p class="hb-k">Falta para el arranque</p><div class="cd" role="timer"><div><b class="d" id="cd-d">00</b><span>días</span></div><div><b class="d" id="cd-h">00</b><span>horas</span></div><div><b class="d" id="cd-m">00</b><span>min</span></div><div><b class="d" id="cd-s">00</b><span>seg</span></div></div><p class="hb-s">Viernes 25/12 · 00:00 hs · Club Rivadavia Lincoln</p></section>';

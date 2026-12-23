@@ -14,7 +14,7 @@ const INICIO=new Date('2026-12-25T00:00:00-03:00').getTime(),FIN_EVENTO=new Date
 const FMT_AR=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Buenos_Aires',year:'numeric',month:'2-digit',day:'2-digit'});
 const fechaAR=()=>FMT_AR.format(new Date());
 let S,view='cal',session=null,listo=false,homeKey='',verApp=false,homeMatches=[],homeTitle='';
-function fresh(){const o={};CATS.forEach(c=>{o[c.id]={t:Array.from({length:c.g*3+(c.id==='mb'?2:0)},(_,i)=>i<c.g*3?'Equipo '+L[Math.floor(i/3)]+(i%3+1):'Ascenso '+(i-c.g*3+1)),r:{},k:{},l:{},go:[],tm:{},hr:{}}});return o}
+function fresh(){const o={};CATS.forEach(c=>{o[c.id]={t:Array.from({length:c.g*3+(c.id==='mb'?2:0)},(_,i)=>i<c.g*3?'Equipo '+L[Math.floor(i/3)]+(i%3+1):'Ascenso '+(i-c.g*3+1)),r:{},k:{},l:{},go:[],tm:{},hr:{},pd:''}});return o}
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const cleanScore=v=>{const s=String(v??'').trim();return/^\d{1,2}$/.test(s)?String(+s):''};
 const cleanName=(v,fb)=>String(v??'').trim().slice(0,MAX_NAME)||fb;
@@ -64,6 +64,7 @@ function sanitize(){
  CATS.forEach(c=>{
    const d=S[c.id]=S[c.id]&&typeof S[c.id]==='object'&&!Array.isArray(S[c.id])?S[c.id]:f[c.id],n=f[c.id].t.length;
   d.t=f[c.id].t.map((x,i)=>cleanName(Array.isArray(d.t)?d.t[i]:'',x));
+   d.pd=d.pd==='a'||d.pd==='b'?d.pd:'';
    d.r=cleanRes(d.r);d.k=cleanRes(d.k);
    const l={};if(d.l&&typeof d.l==='object'&&!Array.isArray(d.l))Object.keys(d.l).slice(0,n).forEach(i=>{const u=cleanLogo(d.l[i]);if(u&&+i>=0&&+i<n)l[i]=u});d.l=l;
    const tmIn=d.tm;d.tm={};if(tmIn&&typeof tmIn==='object'&&!Array.isArray(tmIn))Object.keys(tmIn).slice(0,100).forEach(k=>{if(!/^[a-z0-9-]{1,12}$/.test(k))return;const v=tmIn[k]&&typeof tmIn[k]==='object'?tmIn[k]:{};d.tm[k]={h:v.h===2?2:1,ph:['idle','play','ht','end'].includes(v.ph)?v.ph:'idle',s:Number.isFinite(+v.s)&&+v.s>0?+v.s:0,e:Math.min(Math.max(Number.isFinite(+v.e)?+v.e:0,0),300),ex:Math.min(Math.max(parseInt(v.ex,10)||0,0),15)}});
@@ -104,7 +105,11 @@ function stand(c,g){
   return{rows,done:n===3}}
 function slot(c,[g,pos]){const s=stand(c,g);return s.done?{i:s.rows[pos].i,l:null}:{i:null,l:(pos+1)+'º Grupo '+L[g]}}
 function parts(c,id){
-  if(c==='mb'&&id[0]==='p'){const i=+id[2];return[slot(c,[i,2]),{i:6+i,l:null}]}
+  if(c==='mb'&&id[0]==='p'){
+   const pd=S.mb.pd;
+   const i=+id[2];
+   if(pd!=='a'&&pd!=='b')return[{i:null,l:'3º Grupo A o B'},{i:6+i,l:null}];
+   const a=pd==='b'?1-i:i;return[slot(c,[i,2]),{i:6+a,l:null}]}
   if(id[0]==='q'){const m=QF[+id[2]];return[slot(c,m[0]),slot(c,m[1])]}
   if(id[0]==='s'&&ng(c)===2){const m=SF2[+id[2]];return[slot(c,m[0]),slot(c,m[1])]}
   if(id[0]==='s'){return SF[+id[2]].map(x=>({i:win(c,x),l:'Ganador CF'+(+x[2]+1)}))}
@@ -148,7 +153,7 @@ function catView(c){
   for(let g=0;g<n;g++)h+=groupBlock(c,g);
   h+='</div><h3 class="d">Fase final</h3><div class="br">';
   if(n===4){h+='<div class="col"><small>Cuartos de final, día 4</small>';for(let i=0;i<4;i++)h+=koMatch(c,'qf'+i);h+='</div>'}
-  if(c==='mb')h+='<div class="col"><small>Promoción, fecha a definir</small>'+koMatch(c,'pr0')+koMatch(c,'pr1')+'</div>';
+  if(c==='mb')h+='<div class="col"><small>Promoción, fecha a definir'+(S.mb.pd?'':' · por sorteo')+'</small>'+koMatch(c,'pr0')+koMatch(c,'pr1')+'</div>';
   h+='<div class="col"><small>Semifinales, día 5</small>'+koMatch(c,'sf0')+koMatch(c,'sf1')+'</div>';
   h+='<div class="col"><small>Final, día 6</small>'+koMatch(c,'fin','',true);
   const ch=win(c,'fin');if(ch!=null)h+='<div class="mt champ"><div class="d">Campeón</div><b class="cb">'+esc(S[c].t[ch])+'</b></div>';
@@ -180,7 +185,7 @@ function calView(){
  days.forEach((x,i)=>{h+='<div class="dh"><h3 class="d">Día '+(i+1)+' <span class="dn">'+nm[i]+'</span></h3>'+sh(i,'los partidos del día '+(i+1))+'</div><div class="cal">';
   x.forEach(m=>h+='<div class="row"><span class="t">'+hrTxt(m.c,m.k)+m.cat+', '+m.tag+'</span><span>'+m.a+' <span class="mu">vs</span> '+m.b+'</span><b>'+m.sc+'</b>'+(m.k?'<span class="tmc" data-c="'+m.c+'" data-tmc="'+m.k+'">'+tmLabel(m.c,m.k)+'</span>':'')+'</div>');
   h+='</div>'});
- if(S.mb.t.length>6){h+='<div class="dh"><h3 class="d">Promoción <span class="dn">fecha a definir</span></h3>'+sh('promo','los partidos de promoción')+'</div><div class="cal">';[0,1].forEach(i=>{const id='pr'+i,p=parts('mb',id);h+='<div class="row"><span class="t">'+hrTxt('mb',id)+'Fútbol 11 Masc. División II, Promoción</span><span>'+tn('mb',p[0])+' <span class="mu">vs</span> '+tn('mb',p[1])+'</span><b>'+koTxt('mb',id)+'</b><span class="tmc" data-c="mb" data-tmc="'+id+'">'+tmLabel('mb',id)+'</span></div>'});h+='</div>'}
+ if(S.mb.t.length>6){h+='<div class="dh"><h3 class="d">Promoción <span class="dn">fecha a definir'+(S.mb.pd?'':' · por sorteo')+'</span></h3>'+sh('promo','los partidos de promoción')+'</div><div class="cal">';[0,1].forEach(i=>{const id='pr'+i,p=parts('mb',id);h+='<div class="row"><span class="t">'+hrTxt('mb',id)+'Fútbol 11 Masc. División II, Promoción</span><span>'+tn('mb',p[0])+' <span class="mu">vs</span> '+tn('mb',p[1])+'</span><b>'+koTxt('mb',id)+'</b><span class="tmc" data-c="mb" data-tmc="'+id+'">'+tmLabel('mb',id)+'</span></div>'});h+='</div>'}
  return h}
 function shareDay(key){
  if(key==='promo'){
@@ -255,6 +260,7 @@ function panelView(){
   const m=ms.find(x=>x.key===pm),T=S[c].t,gl=S[c].go.map((g,i)=>({...g,i})).filter(g=>g.m===pm);
   const r=m.key.includes('-')?S[c].r[m.key]:S[c].k[m.key];
   let h='<h2 class="d">Panel</h2><p class="sub">Equipos, logos y goles de cada categoría.</p><div class="fm ft"><select data-pc aria-label="Categoría">'+CATS.map(x=>'<option value="'+x.id+'"'+(x.id===c?' selected':'')+'>'+x.n+'</option>').join('')+'</select></div>';
+  if(c==='mb'){const t6=esc(S.mb.t[6]||'Repechaje 1'),t7=esc(S.mb.t[7]||'Repechaje 2'),pd=S.mb.pd==='a'||S.mb.pd==='b'?S.mb.pd:'';h+='<div class="fm"><label class="dy">Sorteo de promoción <select data-pd aria-label="Sorteo de promoción"><option value=""'+(pd===''?' selected':'')+'>Sin sorteo: 3º A o B vs '+t6+' · 3º A o B vs '+t7+'</option><option value="a"'+(pd==='a'?' selected':'')+'>3º Grupo A vs '+t6+' · 3º Grupo B vs '+t7+'</option><option value="b"'+(pd==='b'?' selected':'')+'>3º Grupo A vs '+t7+' · 3º Grupo B vs '+t6+'</option></select></label></div>'}
   h+='<h3 class="d">Equipos y logos</h3><input type="file" id="fi" accept="image/*" hidden><div class="tl">';
   T.forEach((n,i)=>h+='<div class="tr"><button class="up" data-up="'+i+'" aria-label="Subir logo">'+lg(c,i)+'</button><input class="nm" maxlength="'+MAX_NAME+'" data-n="'+i+'" value="'+esc(n)+'" aria-label="Nombre del equipo"></div>');
   h+='</div><p class="sub">Tocá el círculo para subir el logo. Se achica solo.</p>';
@@ -312,6 +318,7 @@ document.addEventListener('change',e=>{
   const t=e.target,c=(view==='panel'?pc:view);
   if(t.id==='fi'){logoUp(t.files[0],c);return}
   if(t.dataset.pc!==undefined){pc=t.value;pm='';render();return}
+  if(t.dataset.pd!==undefined){S.mb.pd=t.value==='a'||t.value==='b'?t.value:'';save('mb');render();return}
   if(t.dataset.pm!==undefined){pm=t.value;render();return}
   if(t.dataset.ex!==undefined){const k=t.dataset.ex,o=S[pc].tm[k]||{h:1,ph:'idle',s:0,e:0,ex:0};S[pc].tm[k]=Object.assign({},o,{ex:Math.min(Math.max(parseInt(t.value,10)||0,0),15)});save(pc);render();return}
   if(t.dataset.hr!==undefined){const k=t.dataset.hr,o=S[pc].hr[k]||{},v=t.dataset.f==='h'?(/^\d{2}:\d{2}$/.test(t.value)?t.value:''):String(t.value).trim().slice(0,20);S[pc].hr[k]=Object.assign({},o,{[t.dataset.f]:v});save(pc);render();return}

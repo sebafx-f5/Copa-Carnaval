@@ -1,4 +1,4 @@
-const CACHE='copa-carnaval-v19';
+const CACHE='copa-carnaval-v20';
 const SHELL=['/','/index.html','/styles.css','/app.js','/analytics.js','/vendor/supabase.js','/fonts/fonts.css','/logo.png','/icon-192.png','/icon-512.png','/manifest.webmanifest',
  '/fonts/font1.woff2','/fonts/font2.woff2','/fonts/font3.woff2','/fonts/font4.woff2','/fonts/font5.woff2','/fonts/font6.woff2','/fonts/font7.woff2','/fonts/font8.woff2','/fonts/font9.woff2'];
 

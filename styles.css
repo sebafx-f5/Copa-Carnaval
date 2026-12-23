@@ -4,7 +4,7 @@ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:en
 :root[data-theme="dark"]{--bg:#0C0C0C;--ink:#F2F2EE;--mute:#8E8E88;--line:#262626;--field:#1A1A1A}
 *{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif}
-.d{font-family:"Big Shoulders Display","Arial Narrow",sans-serif;font-weight:800;line-height:.88;letter-spacing:-.5px}
+.d{font-family:"Montserrat",system-ui,sans-serif;font-weight:800;line-height:1;letter-spacing:-.02em}
 .hero{position:relative;background:#000;color:#F2F2EE;padding:48px 24px 36px}
 .hero .in{display:flex;flex-direction:column;align-items:center;text-align:center}
 .in{max-width:1120px;margin:auto}
@@ -32,7 +32,7 @@ h2.d{font-size:clamp(56px,10vw,112px);margin:0}
 .sub{color:var(--mute);margin:12px 0 0}
 h3.d{font-size:30px;margin:64px 0 22px;font-weight:700}
 .groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:44px 36px}
-.g h4{font:800 22px "Big Shoulders Display",sans-serif;margin:0 0 6px}
+.g h4{font:800 20px "Montserrat",sans-serif;margin:0 0 6px}
 table{width:100%;border-collapse:collapse;font-size:15px}
 td,th{padding:5px 0;border-top:1px solid var(--line);text-align:right;font-weight:500}
 th{color:var(--mute);font-size:12px;border-top:0}

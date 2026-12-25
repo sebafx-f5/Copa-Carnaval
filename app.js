@@ -8,9 +8,12 @@ const QF=[[1,8],[2,7],[3,6],[4,5]];
 const SF=[['qf0','qf2'],['qf1','qf3']];
 const SF2=[[[0,0],[1,1]],[[1,0],[0,1]]];
 const MAX_NAME=30,MAX_PLAYER=40,MAX_LOGO_BYTES=5*1024*1024,MAX_LOGO_CHARS=100000;
-const DIA_FECHA=['2026-12-25','2026-12-26','2026-12-27','2026-12-28','2026-12-29','2026-12-30'];
-const DIA_NOMBRE=['Viernes 25/12','Sábado 26/12','Domingo 27/12','Lunes 28/12','Martes 29/12','Miércoles 30/12'];
-const INICIO=new Date('2026-12-25T00:00:00-03:00').getTime(),FIN_EVENTO=new Date('2026-12-31T00:00:00-03:00').getTime();
+const DIA_FECHA=['2026-12-26','2026-12-27','2026-12-28','2026-12-29','2026-12-30','2027-01-01'];
+const DIAS_SEM=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const fechaNombre=f=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(f);if(!m)return f;const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));return DIAS_SEM[d.getUTCDay()]+' '+(+m[3])+'/'+(+m[2])};
+const DIA_NOMBRE=DIA_FECHA.map(fechaNombre);
+const DIA_ETAPA=['Fase de grupos, fecha 1','Fase de grupos, fecha 2','Fase de grupos, fecha 3','Cuartos de final','Semifinales','Finales'];
+const INICIO=new Date('2026-12-26T00:00:00-03:00').getTime(),FIN_EVENTO=new Date('2027-01-02T00:00:00-03:00').getTime();
 const FMT_AR=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Buenos_Aires',year:'numeric',month:'2-digit',day:'2-digit'});
 const fechaAR=()=>FMT_AR.format(new Date());
 let S,view='cal',session=null,listo=false,homeKey='',verApp=false,homeMatches=[],homeTitle='';
@@ -192,7 +195,7 @@ function shareWa(title,ms){
  window.open('https://wa.me/?text='+encodeURIComponent(lines.join('\n')),'_blank','noopener');
 }
 function calView(){
- const days=calDays(),nm=['Viernes 25/12 · Fase de grupos, fecha 1','Sábado 26/12 · Fase de grupos, fecha 2','Domingo 27/12 · Fase de grupos, fecha 3','Cuartos de final · fecha a definir','Semifinales · fecha a definir','Finales · fecha a definir'];
+ const days=calDays(),nm=DIA_NOMBRE.map((x,i)=>x+' · '+DIA_ETAPA[i]);
  const sh=(key,label)=>'<button class="sh" type="button" data-wa="'+key+'" aria-label="Compartir '+label+' por WhatsApp">Compartir</button>';
  let h='<h2 class="d">Calendario</h2><p class="sub">Cada grupo juega un partido por día y un equipo descansa.</p>';
  days.forEach((x,i)=>{h+='<div class="dh"><h3 class="d">Día '+(i+1)+' <span class="dn">'+nm[i]+'</span></h3>'+sh(i,'los partidos del día '+(i+1))+'</div><div class="cal">';
@@ -205,7 +208,7 @@ function shareDay(key){
   const ms=[0,1].map(i=>{const id='pr'+i,p=parts('mb',id);return{cat:'Fútbol 11 Masc. División II',tag:'Promoción',a:tn('mb',p[0]),b:tn('mb',p[1]),ta:p[0].i!=null?S.mb.t[p[0].i]:p[0].l,tb:p[1].i!=null?S.mb.t[p[1].i]:p[1].l,sc:koTxt('mb',id),c:'mb',k:id,hr:S.mb.hr[id]}});
   shareWa('Copa Carnaval 2026 · Promoción · Fútbol 11 Masc. División II',ms);return}
  const i=+key,ms=calDays()[i]||[];
- const t=['Día 1 · Viernes 25/12','Día 2 · Sábado 26/12','Día 3 · Domingo 27/12','Día 4 · Cuartos de final','Día 5 · Semifinales','Día 6 · Finales'][i]||('Día '+(i+1));
+ const t=DIA_NOMBRE[i]?'Día '+(i+1)+' · '+DIA_NOMBRE[i]+' · '+DIA_ETAPA[i]:'Día '+(i+1);
  shareWa('Copa Carnaval 2026 · '+t,ms);
 }
 function updCd(now){
@@ -221,13 +224,13 @@ function renderHome(force){
  document.body.classList.toggle('pre-evento',pre&&!verApp&&!quiereAdmin()&&!isAdm());
  if(pre){
   if(force||homeKey!=='pre'){
-   el.innerHTML='<section class="homebox" aria-label="Cuenta regresiva para el inicio"><p class="hb-k">Falta para el arranque</p><div class="cd" role="timer"><div><b class="d" id="cd-d">00</b><span>días</span></div><div><b class="d" id="cd-h">00</b><span>horas</span></div><div><b class="d" id="cd-m">00</b><span>min</span></div><div><b class="d" id="cd-s">00</b><span>seg</span></div></div><p class="hb-s">Viernes 25/12 · 00:00 hs · Club Rivadavia Lincoln</p></section>';
+   el.innerHTML='<section class="homebox" aria-label="Cuenta regresiva para el inicio"><p class="hb-k">Falta para el arranque</p><div class="cd" role="timer"><div><b class="d" id="cd-d">00</b><span>días</span></div><div><b class="d" id="cd-h">00</b><span>horas</span></div><div><b class="d" id="cd-m">00</b><span>min</span></div><div><b class="d" id="cd-s">00</b><span>seg</span></div></div><p class="hb-s">'+DIA_NOMBRE[0]+' · 00:00 hs · Club Rivadavia Lincoln</p></section>';
    homeKey='pre'}
   updCd(now);return}
  if(now>=FIN_EVENTO){
   if(force||homeKey!=='bye'){el.innerHTML='<section class="homebox homebye" aria-label="Fin del torneo"><p class="hb-k">Copa Carnaval 2026</p><h3 class="d">Gracias, nos vemos en el 2027</h3></section>';homeKey='bye'}
   return}
- const f=fechaAR(),i=DIA_FECHA.indexOf(f),nom=i>=0?DIA_NOMBRE[i]:f,key='day:'+f;
+ const f=fechaAR(),i=DIA_FECHA.indexOf(f),nom=i>=0?DIA_NOMBRE[i]:fechaNombre(f),key='day:'+f;
  if(!force&&key===homeKey)return;
  let ms=[];
  if(listo&&i>=0){ms=calDays()[i];if(i>=3)ms=ms.filter(m=>m.hr&&m.hr.h)}
@@ -240,7 +243,7 @@ function renderHome(force){
   inner='<div class="hlist">';
   ms.forEach(m=>{
    const hora=m.hr&&m.hr.h?m.hr.h+' hs':'A definir',cancha=canchaInfo(m.c,m.k).n,st=tmLabel(m.c,m.k);
-   inner+='<div class="hrow"><span class="hh">'+esc(hora)+'</span><div class="hinfo"><span class="hmeta">'+esc(cancha)+' · '+esc(m.cat+', '+m.tag)+'</span><span class="hteams">'+m.a+' <span class="mu">vs</span> '+m.b+'</span></div>'+(m.sc?'<b class="hsc">'+esc(m.sc)+'</b>':'')+(st?'<span class="tmc" data-c="'+m.c+'" data-tmc="'+m.k+'">'+st+'</span>':'')+'</div>'});
+   inner+='<div class="hrow"><span class="hh">'+esc(hora)+'</span><div class="hinfo"><span class="hmeta">'+esc(cancha)+' · '+esc(m.cat)+', <span class="hgrp">'+esc(m.tag)+'</span></span><span class="hteams">'+m.a+' <span class="mu">vs</span> '+m.b+'</span></div>'+(m.sc?'<b class="hsc">'+esc(m.sc)+'</b>':'')+(st?'<span class="tmc" data-c="'+m.c+'" data-tmc="'+m.k+'">'+st+'</span>':'')+'</div>'});
   inner+='</div>'}
  el.innerHTML='<section class="homebox homedy" aria-label="Partidos de hoy"><div class="htop"><p class="hb-k">Hoy</p>'+(homeMatches.length?'<button class="sh" type="button" data-wa-home aria-label="Compartir los partidos de hoy por WhatsApp">Compartir por WhatsApp</button>':'')+'</div><h3 class="d">'+esc(nom)+'</h3>'+inner+'</section>';
  homeKey=key;

@@ -1,6 +1,6 @@
 # Copa Carnaval 2026
 
-Sitio del torneo: del 25 al 30 de Diciembre, Club Rivadavia Lincoln.
+Sitio del torneo: del 26 de Diciembre al 1 de Enero, Club Rivadavia Lincoln.
 
 - Fútbol 11 Masc. División I: 4 grupos de 3
 - Fútbol 11 Masc. División II: 2 grupos de 3, más promoción: el 3º de cada grupo juega un partido único contra Ascenso 1 y Ascenso 2

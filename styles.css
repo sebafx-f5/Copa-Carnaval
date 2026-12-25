@@ -118,6 +118,7 @@ nav .in{padding:0 16px;gap:22px}
 .hh{font-weight:800;font-size:15px;min-width:62px}
 .hinfo{flex:1;min-width:180px;display:flex;flex-direction:column;line-height:1.3}
 .hmeta{font-size:12px;color:#4B4700}
+.hgrp{white-space:nowrap}
 .hteams{font-weight:700}
 .hrow .hsc{margin-left:auto;font-weight:800;font-size:16px}
 .homebox .tmc{color:#0C0C0C}
@@ -131,4 +132,13 @@ body.pre-evento nav,body.pre-evento main,body.pre-evento .track,body.pre-evento 
 .cd div{min-width:0;flex:1}
 .hh{min-width:52px}
 .hrow .hsc{margin-left:0}
+}
+@media(max-width:540px){
+.hrow{gap:2px 10px;text-align:left}
+.hrow .hh{order:1;min-width:0;line-height:1.3}
+.hrow .hinfo{display:contents}
+.hrow .tmc{order:2;margin-left:auto;line-height:1.3}
+.hrow .hmeta{order:3;flex:0 0 100%;min-width:0;line-height:1.35;overflow-wrap:break-word;text-wrap:balance}
+.hrow .hteams{order:4;flex:1 1 0;min-width:0;line-height:1.35;overflow-wrap:break-word}
+.hrow .hsc{order:5;margin-left:auto;line-height:1.35}
 }

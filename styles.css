@@ -125,7 +125,7 @@ nav .in{padding:0 16px;gap:22px}
 .homebox .mu{color:#5B5600}
 .homebox .lg{background:#0C0C0C;color:var(--y);margin-right:4px}
 .hmsg{margin:10px 0 0;font-weight:600}
-body.pre-evento nav,body.pre-evento main,body.pre-evento .track,body.pre-evento .lab{display:none}
+body.solo-inicio nav,body.solo-inicio main,body.solo-inicio .track,body.solo-inicio .lab{display:none}
 @media(max-width:480px){
 .homebox{padding:18px 16px;margin-top:22px}
 .cd{gap:10px;justify-content:space-between}

@@ -8,12 +8,13 @@ const QF=[[1,8],[2,7],[3,6],[4,5]];
 const SF=[['qf0','qf2'],['qf1','qf3']];
 const SF2=[[[0,0],[1,1]],[[1,0],[0,1]]];
 const MAX_NAME=30,MAX_PLAYER=40,MAX_LOGO_BYTES=5*1024*1024,MAX_LOGO_CHARS=100000;
-const DIA_FECHA=['2026-12-26','2026-12-27','2026-12-28','2026-12-29','2026-12-30','2027-01-01'];
+const BACKUP_FORMAT='copa-carnaval-backup',MAX_BACKUP_BYTES=15*1024*1024;
+const DIA_FECHA=['2026-12-26','2026-12-27','2026-12-28','2026-12-29','2026-12-30','2027-01-02'];
 const DIAS_SEM=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 const fechaNombre=f=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(f);if(!m)return f;const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));return DIAS_SEM[d.getUTCDay()]+' '+(+m[3])+'/'+(+m[2])};
 const DIA_NOMBRE=DIA_FECHA.map(fechaNombre);
 const DIA_ETAPA=['Fase de grupos, fecha 1','Fase de grupos, fecha 2','Fase de grupos, fecha 3','Cuartos de final','Semifinales','Finales'];
-const INICIO=new Date('2026-12-26T00:00:00-03:00').getTime(),FIN_EVENTO=new Date('2027-01-02T00:00:00-03:00').getTime();
+const INICIO=new Date('2026-12-26T00:00:00-03:00').getTime(),FIN_EVENTO=new Date('2027-01-03T00:00:00-03:00').getTime();
 const FMT_AR=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Buenos_Aires',year:'numeric',month:'2-digit',day:'2-digit'});
 const fechaAR=()=>FMT_AR.format(new Date());
 let S,view='cal',session=null,listo=false,homeKey='',verApp=false,homeMatches=[],homeTitle='';
@@ -81,7 +82,37 @@ async function save(c){
  const ids=c?[c]:CATS.map(x=>x.id);
  guardarCopia();
  const {error}=await db.from('torneo').upsert(ids.map(id=>({categoria:id,datos:S[id],actualizado:new Date().toISOString()})));
- if(error)alert('No se pudo guardar: '+error.message)}
+ if(error){alert('No se pudo guardar: '+error.message);return false}
+ return true}
+function fechaCopia(){
+ const p=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Argentina/Buenos_Aires',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).reduce((o,x)=>(o[x.type]=x.value,o),{});
+ return p.year+'-'+p.month+'-'+p.day+'-'+p.hour+p.minute}
+function descargarCopia(){
+ if(!isAdm()){alert('Iniciá sesión para descargar la copia.');return}
+ const copia={formato:BACKUP_FORMAT,version:1,exportadoEn:new Date().toISOString(),datos:S};
+ const url=URL.createObjectURL(new Blob([JSON.stringify(copia,null,2)],{type:'application/json'}));
+ const a=document.createElement('a');a.href=url;a.download='copa-carnaval-copia-'+fechaCopia()+'.json';document.body.appendChild(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function validarCopia(obj){
+ if(obj&&obj.formato&&obj.formato!==BACKUP_FORMAT)return null;
+ const datos=obj&&obj.formato===BACKUP_FORMAT?obj.datos:obj;
+ if(!datos||typeof datos!=='object'||Array.isArray(datos))return null;
+ if(!CATS.every(c=>datos[c.id]&&typeof datos[c.id]==='object'&&!Array.isArray(datos[c.id])))return null;
+ return datos}
+function restaurarCopia(file){
+ if(!isAdm()){alert('Iniciá sesión para restaurar una copia.');return}
+ if(!file)return;
+ if(file.size>MAX_BACKUP_BYTES){alert('El archivo es demasiado grande para ser una copia válida.');return}
+ const fr=new FileReader();
+ fr.onload=()=>{
+  let obj;try{obj=JSON.parse(fr.result)}catch(e){alert('El archivo no es una copia válida (JSON inválido).');return}
+  const datos=validarCopia(obj);
+  if(!datos){alert('El archivo no es una copia válida de Copa Carnaval.');return}
+  if(!confirm('¿Restaurar esta copia? Se reemplazarán los datos actuales y se guardarán en la base de datos.'))return;
+  S=datos;sanitize();guardarCopia();render();
+  save().then(ok=>{if(ok)alert('Copia restaurada correctamente.')})};
+ fr.onerror=()=>alert('No se pudo leer el archivo.');
+ fr.readAsText(file)}
 let suscrito=false,sinConexion=false;
 async function cargar(){
  const {data,error}=await db.from('torneo').select('categoria,datos');
@@ -108,10 +139,8 @@ function stand(c,g){
   return{rows,done:n===3}}
 function slot(c,[g,pos]){const s=stand(c,g);return s.done?{i:s.rows[pos].i,l:null}:{i:null,l:(pos+1)+'º Grupo '+L[g]}}
 function qualRank(c){
-  const q=[];
-  for(let g=0;g<ng(c);g++){const s=stand(c,g);if(!s.done)return null;s.rows.slice(0,2).forEach(r=>q.push(r))}
-  q.sort((a,b)=>b.pts-a.pts||(b.gf-b.gc)-(a.gf-a.gc)||b.gf-a.gf||S[c].t[a.i].localeCompare(S[c].t[b.i]));
-  return q.map(r=>r.i)}
+  const t=tablaRows(c);
+  return t.prov?null:t.rows.slice(0,8).map(r=>r.i)}
 function slotRank(c,pos){const q=qualRank(c);return q?{i:q[pos-1],l:null}:{i:null,l:pos+'º clasificado'}}
 function parts(c,id){
   if(c==='mb'&&id[0]==='p'){
@@ -138,9 +167,9 @@ function gsRow(c,key,a,b){
   if(isAdm())h+='<button class="lk c2e" data-gl="'+key+'">+ Cargar goleadores</button>';
   return h}
 function groupBlock(c,g){
-  const d=S[c],st=stand(c,g);
+  const d=S[c],st=stand(c,g),q8=c==='ma'?new Set(tablaRows(c).rows.slice(0,8).map(r=>r.i)):null;
   let h='<div class="g"><h4>Grupo '+L[g]+'</h4><span class="cn cn-'+CANCHA[c].k+'">'+CANCHA[c].n+'</span><table><tr><th>Equipo</th><th>PJ</th><th>DG</th><th>Pts</th></tr>';
-  st.rows.forEach((r,k)=>{const dg=r.gf-r.gc;h+='<tr'+(k<2&&st.done?' class="q"':'')+'><td><span class="tf">'+lg(c,r.i)+'<input class="nm" maxlength="'+MAX_NAME+'" data-n="'+r.i+'" value="'+esc(d.t[r.i])+'" aria-label="Nombre del equipo"></span></td><td>'+r.pj+'</td><td>'+(dg>0?'+':'')+dg+'</td><td><b>'+r.pts+'</b></td></tr>'});
+  st.rows.forEach((r,k)=>{const dg=r.gf-r.gc;h+='<tr'+((q8?q8.has(r.i):k<2&&st.done)?' class="q"':'')+'><td><span class="tf">'+lg(c,r.i)+'<input class="nm" maxlength="'+MAX_NAME+'" data-n="'+r.i+'" value="'+esc(d.t[r.i])+'" aria-label="Nombre del equipo"></span></td><td>'+r.pj+'</td><td>'+(dg>0?'+':'')+dg+'</td><td><b>'+r.pts+'</b></td></tr>'});
   h+='</table><div class="gtop">';
   PAIRS.forEach((p,m)=>{const r=d.r[g+'-'+m]||['',''];
    h+='<div class="m"><span class="dy">Día '+(m+1)+'</span><span class="a">'+lg(c,g*3+p[0])+esc(d.t[g*3+p[0]])+'</span>'+
@@ -155,17 +184,20 @@ function koMatch(c,id,title,big){
   if(ok&&played(r)&&+r[0]===+r[1]){const pn=S[c].k[id+'pn']||['',''];
    h+='<div class="pen">Penales: <input class="sc" type="number" min="0" max="99" inputmode="numeric" aria-label="Penales local" value="'+pn[0]+'" data-kp="'+id+'" data-s="0"> - <input class="sc" type="number" min="0" max="99" inputmode="numeric" aria-label="Penales visitante" value="'+pn[1]+'" data-kp="'+id+'" data-s="1"></div>'}
   return h+(id[0]==='p'&&w!=null?'<div class="gs">'+(w>=6?'Asciende':'Se queda en División II')+'</div>':'')+'</div>'}
-function tablaGeneral(c){
+function tablaRows(c){
   const rows=[];let prov=false;
   for(let g=0;g<ng(c);g++){const s=stand(c,g);if(!s.done)prov=true;s.rows.forEach((r,k)=>rows.push({...r,g,k,ok:s.done}))}
   rows.sort((a,b)=>b.pts-a.pts||(b.gf-b.gc)-(a.gf-a.gc)||b.gf-a.gf||S[c].t[a.i].localeCompare(S[c].t[b.i]));
+  return{rows,prov}}
+function tablaGeneral(c){
+  const {rows,prov}=tablaRows(c);
   let h='<h3 class="d">Tabla general'+(prov?' <span class="dn">provisoria</span>':'')+'</h3><table class="tg"><tr><th>#</th><th>Equipo</th><th>Grupo</th><th>PJ</th><th>DG</th><th>Pts</th></tr>';
-  rows.forEach((r,p)=>{const dg=r.gf-r.gc,cls=r.ok&&r.k<2?'q':p===rows.length-1?'el':'';h+='<tr'+(cls?' class="'+cls+'"':'')+'><td>'+(p+1)+'</td><td><span class="tf">'+lg(c,r.i)+esc(S[c].t[r.i])+'</span></td><td>'+L[r.g]+'</td><td>'+r.pj+'</td><td>'+(dg>0?'+':'')+dg+'</td><td><b>'+r.pts+'</b></td></tr>'});
+  rows.forEach((r,p)=>{const dg=r.gf-r.gc,cls=p<8?'q':p>=rows.length-2?'el':'';h+='<tr'+(cls?' class="'+cls+'"':'')+'><td>'+(p+1)+'</td><td><span class="tf">'+lg(c,r.i)+esc(S[c].t[r.i])+'</span></td><td>'+L[r.g]+'</td><td>'+r.pj+'</td><td>'+(dg>0?'+':'')+dg+'</td><td><b>'+r.pts+'</b></td></tr>'});
   return h+'</table>'}
 function catView(c){
   const n=ng(c),cat=CATS.find(x=>x.id===c);
   const cnH=c==='mb'?'<span class="cn cn-aux">Grupos: Cancha auxiliar</span> <span class="cn cn-pri">Promoción, semis y final: Cancha principal</span>':'<span class="cn cn-'+CANCHA[c].k+'">'+CANCHA[c].n+'</span>';
-  let h='<h2 class="d">'+cat.n+'</h2>'+cnH+'<p class="sub">'+(c==='f'||c==='p'?'Fútbol 6 femenino':'Fútbol 11 masculino')+'. '+n+' grupos de 3 equipos. Clasifican los dos primeros.</p>'+(c==='ma'?tablaGeneral(c):'')+'<h3 class="d">Fase de grupos</h3><div class="groups">';
+  let h='<h2 class="d">'+cat.n+'</h2>'+cnH+'<p class="sub">'+(c==='f'||c==='p'?'Fútbol 6 femenino':'Fútbol 11 masculino')+'. '+n+' grupos de 3 equipos. '+(c==='ma'?'Clasifican los 8 mejores de la tabla general.':'Clasifican los dos primeros.')+'</p>'+(c==='ma'?tablaGeneral(c):'')+'<h3 class="d">Fase de grupos</h3><div class="groups">';
   for(let g=0;g<n;g++)h+=groupBlock(c,g);
   h+='</div><h3 class="d">Fase final</h3><div class="br">';
   if(n===4){h+='<div class="col"><small>Cuartos de final, día 4</small>';for(let i=0;i<4;i++)h+=koMatch(c,'qf'+i);h+='</div>'}
@@ -309,9 +341,10 @@ function render(){
   document.getElementById('track').innerHTML=[0,1,2,3,4,5].map(i=>'<i'+(listo&&stageDone(i)?' class="on"':'')+'></i>').join('');
   document.getElementById('tabs').innerHTML=[{id:'cal',n:'Calendario'}].concat(CATS,isAdm()?[{id:'panel',n:'Panel'}]:[]).map(c=>'<button role="tab" aria-selected="'+(view===c.id)+'" tabindex="'+(view===c.id?0:-1)+'" data-v="'+c.id+'">'+c.n+'</button>').join('');
   let body;
+  const admBar=isAdm()?'<div class="admbar"><button class="btn" type="button" data-backup title="Descargar un archivo con todos los datos para poder recuperarlos">Descargar copia</button><button class="btn sec" type="button" data-restore title="Cargar una copia descargada para recuperar los datos">Restaurar copia</button><input type="file" id="restoreFile" accept="application/json,.json" hidden><button class="reset" type="button">Borrar resultados</button><button class="lk" type="button" data-logout>Cerrar sesión</button></div>':'';
   if(!listo)body='<p class="sub">Cargando los datos…</p>';
   else if(login)body=loginView();
-  else body=(view==='cal'?calView():view==='panel'?panelView():catView(view))+(isAdm()?'<button class="reset">Borrar resultados</button> <button class="lk" data-logout>Cerrar sesión</button>':'');
+  else body=(view==='cal'?calView():view==='panel'?panelView():catView(view))+admBar;
   document.getElementById('app').innerHTML=(sinConexion?'<p class="sub">Sin conexión: se muestran los últimos datos guardados en este dispositivo.</p>':'')+body;
   document.getElementById('adm').hidden=!isAdm();
   if(listo&&!isAdm()&&!login)ro();
@@ -319,6 +352,8 @@ function render(){
 document.addEventListener('click',e=>{
   const sh=e.target.closest('[data-wa]');if(sh){shareDay(sh.dataset.wa);return}
   if(e.target.closest('[data-wa-home]')){shareWa('Copa Carnaval 2026 · Hoy · '+homeTitle,homeMatches);return}
+  if(e.target.closest('[data-backup]')){descargarCopia();return}
+  if(e.target.closest('[data-restore]')){const f=document.getElementById('restoreFile');if(f)f.click();return}
   if(e.target.closest('#installBtn')){
    if(deferredPrompt){const p=deferredPrompt;deferredPrompt=null;p.prompt();Promise.resolve(p.userChoice).finally(()=>{const b=instBtn();if(b)b.hidden=true})}
    return}
@@ -332,6 +367,7 @@ document.addEventListener('click',e=>{
   if(e.target.classList.contains('reset')&&confirm('¿Borrar todos los resultados? Se conservan equipos, logos y horarios.')){clearResults();save();render()}});
 document.addEventListener('change',e=>{
   const t=e.target,c=(view==='panel'?pc:view);
+  if(t.id==='restoreFile'){restaurarCopia(t.files[0]);t.value='';return}
   if(t.id==='fi'){logoUp(t.files[0],c);return}
   if(t.dataset.pc!==undefined){pc=t.value;pm='';render();return}
   if(t.dataset.pd!==undefined){S.mb.pd=t.value==='a'||t.value==='b'?t.value:'';save('mb');render();return}

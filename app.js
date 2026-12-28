@@ -140,10 +140,7 @@ function stand(c,g){
   rows.sort((a,b)=>b.pts-a.pts||(b.gf-b.gc)-(a.gf-a.gc)||b.gf-a.gf||d.t[a.i].localeCompare(d.t[b.i]));
   return{rows,done:n===3}}
 function slot(c,[g,pos]){const s=stand(c,g);return s.done?{i:s.rows[pos].i,l:null}:{i:null,l:(pos+1)+'º Grupo '+L[g]}}
-function qualRank(c){
-  const t=tablaRows(c);
-  return t.prov?null:t.rows.slice(0,8).map(r=>r.i)}
-function slotRank(c,pos){const q=qualRank(c);return q?{i:q[pos-1],l:null}:{i:null,l:pos+'º clasificado'}}
+function slotRank(){return{i:null,l:'A definir'}}
 function parts(c,id){
   if(c==='mb'&&id[0]==='p'){
    const pd=S.mb.pd;
@@ -170,9 +167,9 @@ function gsRow(c,key,a,b){
   if(isAdm())h+='<button class="lk c2e" data-gl="'+key+'">+ Cargar goleadores</button>';
   return h}
 function groupBlock(c,g){
-  const d=S[c],st=stand(c,g),q8=c==='ma'?new Set(tablaRows(c).rows.slice(0,8).map(r=>r.i)):null;
+  const d=S[c],st=stand(c,g);
   let h='<div class="g"><h4>Grupo '+L[g]+'</h4><span class="cn cn-'+CANCHA[c].k+'">'+CANCHA[c].n+'</span><table><tr><th>Equipo</th><th>PJ</th><th>DG</th><th>Pts</th></tr>';
-  st.rows.forEach((r,k)=>{const dg=r.gf-r.gc;h+='<tr'+((q8?q8.has(r.i):k<2&&st.done)?' class="q"':'')+'><td><span class="tf">'+lg(c,r.i)+'<input class="nm" maxlength="'+MAX_NAME+'" data-n="'+r.i+'" value="'+esc(d.t[r.i])+'" aria-label="Nombre del equipo"></span></td><td>'+r.pj+'</td><td>'+(dg>0?'+':'')+dg+'</td><td><b>'+r.pts+'</b></td></tr>'});
+  st.rows.forEach((r,k)=>{const dg=r.gf-r.gc;h+='<tr'+(c!=='ma'&&k<2&&st.done?' class="q"':'')+'><td><span class="tf">'+lg(c,r.i)+'<input class="nm" maxlength="'+MAX_NAME+'" data-n="'+r.i+'" value="'+esc(d.t[r.i])+'" aria-label="Nombre del equipo"></span></td><td>'+r.pj+'</td><td>'+(dg>0?'+':'')+dg+'</td><td><b>'+r.pts+'</b></td></tr>'});
   h+='</table><div class="gtop">';
   PAIRS.forEach((p,m)=>{const r=d.r[g+'-'+m]||['',''];
    h+='<div class="m"><span class="dy">Día '+(m+1)+'</span><span class="a">'+lg(c,g*3+p[0])+esc(d.t[g*3+p[0]])+'</span>'+
@@ -206,8 +203,8 @@ function tablaGeneral(c){
 function catView(c){
   const n=ng(c),cat=CATS.find(x=>x.id===c);
   const cnH=c==='mb'?'<span class="cn cn-aux">Grupos: Cancha auxiliar</span> <span class="cn cn-pri">Finales y promoción: Cancha principal</span>':'<span class="cn cn-'+CANCHA[c].k+'">'+CANCHA[c].n+'</span>';
-  const subTxt=c==='ma'?'Clasifican los 8 mejores de la tabla general.':c==='mb'?'Clasifican los dos primeros. Los ganadores de las finales ascienden a División I.':'Clasifican los dos primeros.';
-  let h='<h2 class="d">'+cat.n+'</h2>'+cnH+'<p class="sub">'+(c==='f'||c==='p'?'Fútbol 6 femenino':'Fútbol 11 masculino')+'. '+n+' grupos de 3 equipos. '+subTxt+'</p>'+(c==='ma'?tablaGeneral(c):'')+'<h3 class="d">Fase de grupos</h3><div class="groups">';
+  const subTxt=c==='ma'?'Cruces de cuartos de final a definir.':c==='mb'?'Clasifican los dos primeros. Los ganadores de las finales ascienden a División I.':'Clasifican los dos primeros.';
+  let h='<h2 class="d">'+cat.n+'</h2>'+cnH+'<p class="sub">'+(c==='f'||c==='p'?'Fútbol 6 femenino':'Fútbol 11 masculino')+'. '+n+' grupos de 3 equipos. '+subTxt+'</p>'+(c==='ma'&&isAdm()?tablaGeneral(c):'')+'<h3 class="d">Fase de grupos</h3><div class="groups">';
   for(let g=0;g<n;g++)h+=groupBlock(c,g);
   h+='</div><h3 class="d">Fase final</h3><div class="br">';
   if(n===4){h+='<div class="col"><small>Cuartos de final, día 4</small>';for(let i=0;i<4;i++)h+=koMatch(c,'qf'+i);h+='</div>'}

@@ -7,6 +7,7 @@ const L='ABCD',PAIRS=[[0,1],[1,2],[2,0]];
 const MAX_NAME=30,MAX_PLAYER=40,MAX_LOGO_BYTES=5*1024*1024,MAX_LOGO_CHARS=100000;
 const BACKUP_FORMAT='copa-carnaval-backup',MAX_BACKUP_BYTES=15*1024*1024;
 const DIA_FECHA=['2026-12-26','2026-12-27','2026-12-28','2026-12-29','2026-12-30','2027-01-02'];
+const DESCENSO_MA=['Gato Lleno','Poco Pique'];
 const DIAS_SEM=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 const fechaNombre=f=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(f);if(!m)return f;const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));return DIAS_SEM[d.getUTCDay()]+' '+(+m[3])+'/'+(+m[2])};
 const DIA_NOMBRE=DIA_FECHA.map(fechaNombre);
@@ -206,7 +207,9 @@ function catView(c){
   if(c==='f'||c==='p')subTxt+=' Los primeros de cada grupo esperan en semifinales; segundos y terceros juegan cuartos.';
   let h='<h2 class="d">'+cat.n+'</h2>'+cnH+'<p class="sub">'+(c==='f'||c==='p'?'Fútbol 6 femenino':'Fútbol 11 masculino')+'. '+n+' grupos de 3 equipos. '+subTxt+'</p>'+(c==='ma'&&isAdm()?tablaGeneral(c):'')+'<h3 class="d">Fase de grupos</h3><div class="groups">';
   for(let g=0;g<n;g++)h+=groupBlock(c,g);
-  h+='</div><h3 class="d">Fase final</h3><div class="br">';
+  h+='</div>';
+  if(c==='ma')h+='<h3 class="d">Descienden a División II</h3><div class="desc">'+DESCENSO_MA.map(n=>{const i=S.ma.t.findIndex(x=>x.trim().toLowerCase()===n.toLowerCase());return '<span class="dteam">'+(i>=0?lg('ma',i):'')+esc(i>=0?S.ma.t[i]:n)+'</span>'}).join('')+'</div>';
+  h+='<h3 class="d">Fase final</h3><div class="br">';
   if(c!=='mb'){const qn=c==='ma'?4:2,qfH=Array.from({length:qn},(_,i)=>hrInfo(c,'qf'+i).h).filter(Boolean);h+='<div class="col"><small>Cuartos de final, día 4'+(qfH.length?' · '+qfH.slice(0,-1).join(', ')+(qfH.length>1?' y ':'')+qfH[qfH.length-1]:'')+'</small>';for(let i=0;i<qn;i++)h+=koMatch(c,'qf'+i);h+='</div>'}
   if(c==='mb'){
    h+='<div class="col"><small>Final 1: 1º A vs 2º B, día 6</small>'+koMatch(c,'fin1')+champBox(c,'fin1')+'</div>';

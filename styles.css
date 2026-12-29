@@ -49,6 +49,7 @@ table.tg th:nth-child(2),table.tg td:nth-child(2){text-align:left}
 .sc{width:44px;text-align:center;font:700 16px Manrope,sans-serif;border:0;border-radius:6px;padding:7px 0;background:var(--field);color:var(--ink)}
 .sc:disabled{opacity:.35}
 .br{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:36px;align-items:center}
+.desc{display:flex;flex-wrap:wrap;gap:10px 22px;margin:10px 0 0}.desc .dteam{display:inline-flex;align-items:center;font-weight:700;color:#E0524B}
 .col{display:grid;gap:18px}.col>small{color:var(--mute);font-size:13px}
 .mt{border-left:4px solid var(--line);padding:2px 0 2px 14px;display:grid;gap:6px;font-weight:600}
 .mt .r{display:grid;grid-template-columns:1fr 44px;gap:8px;align-items:center}

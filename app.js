@@ -4,7 +4,6 @@ const db=window.supabase.createClient(SB_URL,SB_KEY);
 const CATS=[{id:'ma',n:'Fútbol 11 Masc. División I',g:4},{id:'mb',n:'Fútbol 11 Masc. División II',g:2},{id:'f',n:'Fútbol 6 Fem. Libre',g:2},{id:'p',n:'Fútbol 6 Fem. Promocional',g:2}];
 const ng=c=>CATS.find(x=>x.id===c).g;
 const L='ABCD',PAIRS=[[0,1],[1,2],[2,0]];
-const SF=[['qf0','qf2'],['qf1','qf3']];
 const SF2=[[[0,0],[1,1]],[[1,0],[0,1]]];
 const MAX_NAME=30,MAX_PLAYER=40,MAX_LOGO_BYTES=5*1024*1024,MAX_LOGO_CHARS=100000;
 const BACKUP_FORMAT='copa-carnaval-backup',MAX_BACKUP_BYTES=15*1024*1024;
@@ -70,7 +69,7 @@ function sanitize(){
    const d=S[c.id]=S[c.id]&&typeof S[c.id]==='object'&&!Array.isArray(S[c.id])?S[c.id]:f[c.id],n=f[c.id].t.length;
   d.t=f[c.id].t.map((x,i)=>cleanName(Array.isArray(d.t)?d.t[i]:'',x));
    d.pd=d.pd==='a'||d.pd==='b'?d.pd:'';
-   if(c.id==='ma'){const qfIn=Array.isArray(d.qf)?d.qf:[],usados=new Set(),ok=t=>typeof t==='number'&&Number.isInteger(t)&&t>=0&&t<n;d.qf=[0,1,2,3].map(i=>{const p=Array.isArray(qfIn[i])?qfIn[i]:[];let a=ok(p[0])?p[0]:null,b=ok(p[1])?p[1]:null;if(a!=null&&b!=null&&a===b)b=null;if(a!=null&&usados.has(a))a=null;if(b!=null&&usados.has(b))b=null;if(a!=null)usados.add(a);if(b!=null)usados.add(b);return a==null&&b==null?null:[a,b]})}
+   if(c.id==='ma'){const ok=t=>typeof t==='number'&&Number.isInteger(t)&&t>=0&&t<n,limpiar=(arr,len)=>{const usados=new Set();return Array.from({length:len},(_,i)=>{const p=Array.isArray(arr&&arr[i])?arr[i]:[];let a=ok(p[0])?p[0]:null,b=ok(p[1])?p[1]:null;if(a!=null&&b!=null&&a===b)b=null;if(a!=null&&usados.has(a))a=null;if(b!=null&&usados.has(b))b=null;if(a!=null)usados.add(a);if(b!=null)usados.add(b);return a==null&&b==null?null:[a,b]})};d.qf=limpiar(d.qf,4);d.sf=limpiar(d.sf,2)}
    d.r=cleanRes(d.r);d.k=cleanRes(d.k);
    const l={};if(d.l&&typeof d.l==='object'&&!Array.isArray(d.l))Object.keys(d.l).slice(0,n).forEach(i=>{const u=cleanLogo(d.l[i]);if(u&&+i>=0&&+i<n)l[i]=u});d.l=l;
    const tmIn=d.tm;d.tm={};if(tmIn&&typeof tmIn==='object'&&!Array.isArray(tmIn))Object.keys(tmIn).slice(0,100).forEach(k=>{if(!/^[a-z0-9-]{1,12}$/.test(k))return;const v=tmIn[k]&&typeof tmIn[k]==='object'?tmIn[k]:{};d.tm[k]={h:v.h===2?2:1,ph:['idle','play','ht','end'].includes(v.ph)?v.ph:'idle',s:Number.isFinite(+v.s)&&+v.s>0?+v.s:0,e:Math.min(Math.max(Number.isFinite(+v.e)?+v.e:0,0),300),ex:Math.min(Math.max(parseInt(v.ex,10)||0,0),15)}});
@@ -141,15 +140,16 @@ function stand(c,g){
   return{rows,done:n===3}}
 function slot(c,[g,pos]){const s=stand(c,g);return s.done?{i:s.rows[pos].i,l:null}:{i:null,l:(pos+1)+'º Grupo '+L[g]}}
 function parts(c,id){
+  const manual=(list,i)=>{const q=Array.isArray(list)?list[i]:null;return Array.isArray(q)&&Number.isInteger(q[0])&&Number.isInteger(q[1])?[{i:q[0],l:null},{i:q[1],l:null}]:[{i:null,l:'A definir'},{i:null,l:'A definir'}]};
   if(c==='mb'&&id[0]==='p'){
    const pd=S.mb.pd;
    const i=+id[2];
    if(pd!=='a'&&pd!=='b')return[{i:null,l:'3º Grupo A o B'},{i:6+i,l:null}];
    const a=pd==='b'?1-i:i;return[slot(c,[i,2]),{i:6+a,l:null}]}
   if(c==='mb'&&(id==='fin1'||id==='fin2'))return id==='fin1'?[slot(c,[0,0]),slot(c,[1,1])]:[slot(c,[1,0]),slot(c,[0,1])];
-  if(id[0]==='q'){const q=Array.isArray(S[c].qf)?S[c].qf[+id[2]]:null;if(Array.isArray(q)&&Number.isInteger(q[0])&&Number.isInteger(q[1]))return[{i:q[0],l:null},{i:q[1],l:null}];return[{i:null,l:'A definir'},{i:null,l:'A definir'}]}
+  if(id[0]==='q')return manual(S[c].qf,+id[2]);
   if(id[0]==='s'&&ng(c)===2){const m=SF2[+id[2]];return[slot(c,m[0]),slot(c,m[1])]}
-  if(id[0]==='s'){return SF[+id[2]].map(x=>({i:win(c,x),l:'Ganador CF'+(+x[2]+1)}))}
+  if(id[0]==='s')return manual(S[c].sf,+id[2]);
   return['sf0','sf1'].map((x,k)=>({i:win(c,x),l:'Ganador SF'+(k+1)}))}
 function win(c,id){
   const p=parts(c,id);if(p[0].i==null||p[1].i==null)return null;
@@ -202,7 +202,9 @@ function tablaGeneral(c){
 function catView(c){
   const n=ng(c),cat=CATS.find(x=>x.id===c);
   const cnH=c==='mb'?'<span class="cn cn-aux">Grupos: Cancha auxiliar</span> <span class="cn cn-pri">Finales y promoción: Cancha principal</span>':'<span class="cn cn-'+CANCHA[c].k+'">'+CANCHA[c].n+'</span>';
-  const subTxt=c==='ma'?(Array.isArray(S.ma.qf)&&S.ma.qf.length===4&&S.ma.qf.every(q=>Array.isArray(q)&&Number.isInteger(q[0])&&Number.isInteger(q[1]))?'Cruces de cuartos de final definidos.':'Cruces de cuartos de final a definir.'):c==='mb'?'Clasifican los dos primeros. Los ganadores de las finales ascienden a División I.':'Clasifican los dos primeros.';
+  const okPar=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(q=>Array.isArray(q)&&Number.isInteger(q[0])&&Number.isInteger(q[1]));
+  const qfOk=c==='ma'&&okPar(S.ma.qf,4),sfOk=c==='ma'&&okPar(S.ma.sf,2);
+  const subTxt=c==='ma'?(qfOk&&sfOk?'Cruces de cuartos de final y semifinales definidos.':qfOk?'Cuartos de final definidos. Semifinales a definir.':sfOk?'Cuartos de final a definir. Semifinales definidas.':'Cruces de cuartos de final y semifinales a definir.'):c==='mb'?'Clasifican los dos primeros. Los ganadores de las finales ascienden a División I.':'Clasifican los dos primeros.';
   let h='<h2 class="d">'+cat.n+'</h2>'+cnH+'<p class="sub">'+(c==='f'||c==='p'?'Fútbol 6 femenino':'Fútbol 11 masculino')+'. '+n+' grupos de 3 equipos. '+subTxt+'</p>'+(c==='ma'&&isAdm()?tablaGeneral(c):'')+'<h3 class="d">Fase de grupos</h3><div class="groups">';
   for(let g=0;g<n;g++)h+=groupBlock(c,g);
   h+='</div><h3 class="d">Fase final</h3><div class="br">';
@@ -222,7 +224,7 @@ function calDays(){
  const days=[[],[],[],[],[],[]];
  CATS.forEach(cat=>{const c=cat.id,d=S[c];
   for(let g=0;g<cat.g;g++)PAIRS.forEach((p,m)=>{const r=d.r[g+'-'+m];days[m].push({cat:cat.n,tag:'Grupo '+L[g],a:esc(d.t[g*3+p[0]]),b:esc(d.t[g*3+p[1]]),ta:d.t[g*3+p[0]],tb:d.t[g*3+p[1]],sc:played(r)?r[0]+' - '+r[1]:'',c,k:g+'-'+m,hr:hrInfo(c,g+'-'+m)})});
-  const add=(day,id,tag)=>{const p=parts(c,id),r=d.k[id];days[day].push({cat:cat.n,tag,a:tn(c,p[0]),b:tn(c,p[1]),ta:p[0].i!=null?S[c].t[p[0].i]:p[0].l,tb:p[1].i!=null?S[c].t[p[1].i]:p[1].l,sc:koTxt(c,id),c,k:id,hr:hrInfo(c,id)})};
+  const add=(day,id,tag)=>{const p=parts(c,id),r=d.k[id],pl=q=>q.i!=null?S[c].t[q.i]:q.l;days[day].push({cat:cat.n,tag,a:esc(pl(p[0])),b:esc(pl(p[1])),ta:pl(p[0]),tb:pl(p[1]),sc:koTxt(c,id),c,k:id,hr:hrInfo(c,id)})};
   if(cat.g===4)for(let i=0;i<4;i++)add(3,'qf'+i,'CF'+(i+1));
   if(c==='mb'){const ptag=n=>'Promoción '+n+(S.mb.pd?'':' · por sorteo');add(4,'pr0',ptag(1));add(4,'pr1',ptag(2));add(5,'fin1','Final 1');add(5,'fin2','Final 2')}
   else{add(4,'sf0','SF1');add(4,'sf1','SF2');add(5,'fin','Final')}});
@@ -278,7 +280,7 @@ function renderHome(force){
  let inner;
  homeMatches=[];homeTitle=nom;
  if(!listo)inner='<p class="hmsg">Cargando los partidos…</p>';
- else if(!ms.length)inner='<p class="hmsg">Hoy no hay partidos programados.</p>';
+ else if(!ms.length)inner='<p class="hmsg">No hay partidos programados para esta fecha.</p>';
  else{
   homeMatches=ms;
   inner='<div class="hlist">';
@@ -286,7 +288,7 @@ function renderHome(force){
    const hora=m.hr&&m.hr.h?m.hr.h+' hs':'A definir',cancha=canchaInfo(m.c,m.k).n,st=tmLabel(m.c,m.k);
    inner+='<div class="hrow"><span class="hh">'+esc(hora)+'</span><div class="hinfo"><span class="hmeta">'+esc(cancha)+' · '+esc(m.cat)+', <span class="hgrp">'+esc(m.tag)+'</span></span><span class="hteams">'+m.a+' <span class="mu">vs</span> '+m.b+'</span></div>'+(m.sc?'<b class="hsc">'+esc(m.sc)+'</b>':'')+(st?'<span class="tmc" data-c="'+m.c+'" data-tmc="'+m.k+'">'+st+'</span>':'')+'</div>'});
   inner+='</div>'}
- el.innerHTML='<section class="homebox homedy" aria-label="Partidos de hoy"><div class="htop"><p class="hb-k">Hoy</p>'+(homeMatches.length?'<button class="sh" type="button" data-wa-home aria-label="Compartir los partidos de hoy por WhatsApp">Compartir por WhatsApp</button>':'')+'</div><h3 class="d">'+esc(nom)+'</h3>'+inner+'</section>';
+ el.innerHTML='<section class="homebox homedy" aria-label="Partidos del día">'+(homeMatches.length?'<div class="htop"><button class="sh" type="button" data-wa-home aria-label="Compartir los partidos de esta fecha por WhatsApp">Compartir por WhatsApp</button></div>':'')+'<h3 class="d">'+esc(nom)+'</h3>'+inner+'</section>';
  homeKey=key;
 }
 function stageDone(i){
@@ -327,16 +329,20 @@ function panelView(){
    h+='<h3 class="d">Sorteo de promoción</h3><div class="fm pds"><label class="dy">'+esc(gname(0))+'<select data-pd="0" aria-label="Rival del 3º Grupo A">'+opts(curA)+'</select></label><label class="dy">'+esc(gname(1))+'<select data-pd="1" aria-label="Rival del 3º Grupo B">'+opts(curB)+'</select></label></div>';
   }
   if(c==='ma'){
-   const qf=Array.isArray(S.ma.qf)?S.ma.qf:[];
-   const idx=g=>Array.isArray(qf[g])?qf[g]:[null,null];
-   const opts=(g,s)=>{
-    const cur=idx(g),ban=new Set();
-    qf.forEach((q,j)=>{if(j!==g&&Array.isArray(q))q.forEach(x=>{if(x!=null)ban.add(x)})});
-    if(cur[1-s]!=null)ban.add(cur[1-s]);
-    return '<option value="">Sin definir</option>'+T.map((n,i)=>'<option value="'+i+'"'+(cur[s]===i?' selected':'')+(ban.has(i)?' disabled':'')+'>'+esc(n)+'</option>').join('')};
-   h+='<h3 class="d">Cuartos de final Div I</h3><p class="sub">Carga manual de los cuatro cruces. Cada cambio se guarda al instante.</p><div class="qfs">';
-   for(let i=0;i<4;i++){const hh=hrInfo('ma','qf'+i).h;h+='<div class="qf"><span class="dy qfh">CF'+(i+1)+(hh?' · '+hh+' hs':'')+'</span><label class="dy">Local<select data-qf="'+i+'-0" aria-label="Local CF'+(i+1)+'">'+opts(i,0)+'</select></label><label class="dy">Visitante<select data-qf="'+i+'-1" aria-label="Visitante CF'+(i+1)+'">'+opts(i,1)+'</select></label></div>'}
-   h+='</div>';
+   const block=(title,sub,kind,count,lab)=>{
+    const rows=Array.isArray(S.ma[kind])?S.ma[kind]:[];
+    const idx=g=>Array.isArray(rows[g])?rows[g]:[null,null];
+    const opts=(g,s)=>{
+     const cur=idx(g),ban=new Set();
+     rows.forEach((q,j)=>{if(j!==g&&Array.isArray(q))q.forEach(x=>{if(x!=null)ban.add(x)})});
+     if(cur[1-s]!=null)ban.add(cur[1-s]);
+     return '<option value="">Sin definir</option>'+T.map((n,i)=>'<option value="'+i+'"'+(cur[s]===i?' selected':'')+(ban.has(i)?' disabled':'')+'>'+esc(n)+'</option>').join('')};
+    let out='<h3 class="d">'+title+'</h3><p class="sub">'+sub+'</p><div class="qfs" data-block="'+kind+'">';
+    for(let i=0;i<count;i++){const id=kind+i,hh=hrInfo('ma',id).h;out+='<div class="qf"><div class="qfh"><span>'+lab+(i+1)+'</span><label class="dy">Hora <input type="time" value="'+hh+'" data-hr="'+id+'" data-f="h" aria-label="Hora '+lab+(i+1)+'"></label></div><label class="dy">Local<select data-'+kind+'="'+i+'-0" aria-label="Local '+lab+(i+1)+'">'+opts(i,0)+'</select></label><label class="dy">Visitante<select data-'+kind+'="'+i+'-1" aria-label="Visitante '+lab+(i+1)+'">'+opts(i,1)+'</select></label></div>'}
+    return out+'</div>';
+   };
+   h+=block('Cuartos de final Div I','Carga manual de los cuatro cruces y sus horarios. Cada cambio se guarda al instante.','qf',4,'CF');
+   h+=block('Semifinales Div I','Carga manual de los dos cruces y sus horarios. Cada cambio se guarda al instante.','sf',2,'SF');
   }
   h+='<h3 class="d">Equipos y logos</h3><input type="file" id="fi" accept="image/*" hidden><div class="tl">';
   T.forEach((n,i)=>h+='<div class="tr"><button class="up" data-up="'+i+'" aria-label="Subir logo">'+lg(c,i)+'</button><input class="nm" maxlength="'+MAX_NAME+'" data-n="'+i+'" value="'+esc(n)+'" aria-label="Nombre del equipo"></div>');
@@ -380,7 +386,7 @@ function render(){
   renderHome(true)}
 document.addEventListener('click',e=>{
   const sh=e.target.closest('[data-wa]');if(sh){shareDay(sh.dataset.wa);return}
-  if(e.target.closest('[data-wa-home]')){shareWa('Copa Carnaval 2026 · Hoy · '+homeTitle,homeMatches);return}
+  if(e.target.closest('[data-wa-home]')){shareWa('Copa Carnaval 2026 · '+homeTitle,homeMatches);return}
   if(e.target.closest('[data-backup]')){descargarCopia();return}
   if(e.target.closest('[data-restore]')){const f=document.getElementById('restoreFile');if(f)f.click();return}
   if(e.target.closest('#installBtn')){
@@ -400,7 +406,7 @@ document.addEventListener('change',e=>{
   if(t.id==='fi'){logoUp(t.files[0],c);return}
   if(t.dataset.pc!==undefined){pc=t.value;pm='';render();return}
   if(t.dataset.pd!==undefined){const g=+t.dataset.pd;S.mb.pd=t.value==='0'||t.value==='1'?(g===+t.value?'a':'b'):'';save('mb');render();return}
-  if(t.dataset.qf!==undefined){const [i,s]=t.dataset.qf.split('-').map(Number);const qf=Array.isArray(S.ma.qf)?S.ma.qf.slice():[null,null,null,null];const cur=(Array.isArray(qf[i])?qf[i]:[null,null]).slice();cur[s]=t.value===''?null:+t.value;if(cur[0]!=null&&cur[0]===cur[1])cur[1]=null;qf[i]=cur[0]==null&&cur[1]==null?null:cur;S.ma.qf=qf;save('ma');render();return}
+  if(t.dataset.qf!==undefined||t.dataset.sf!==undefined){const prop=t.dataset.qf!==undefined?'qf':'sf',raw=prop==='qf'?t.dataset.qf:t.dataset.sf,len=prop==='qf'?4:2;const [i,s]=raw.split('-').map(Number);const arr=Array.isArray(S.ma[prop])?S.ma[prop].map(x=>Array.isArray(x)?x.slice():[null,null]):Array.from({length:len},()=>[null,null]);while(arr.length<len)arr.push([null,null]);const cur=(Array.isArray(arr[i])?arr[i]:[null,null]).slice();cur[s]=t.value===''?null:+t.value;if(cur[0]!=null&&cur[0]===cur[1])cur[1]=null;arr[i]=cur[0]==null&&cur[1]==null?null:cur;S.ma[prop]=arr;save('ma');render();return}
   if(t.dataset.pm!==undefined){pm=t.value;render();return}
   if(t.dataset.ex!==undefined){const k=t.dataset.ex,o=S[pc].tm[k]||{h:1,ph:'idle',s:0,e:0,ex:0};S[pc].tm[k]=Object.assign({},o,{ex:Math.min(Math.max(parseInt(t.value,10)||0,0),15)});save(pc);render();return}
   if(t.dataset.hr!==undefined){const k=t.dataset.hr,o=S[pc].hr[k]||{},v=t.dataset.f==='h'?(/^\d{2}:\d{2}$/.test(t.value)?t.value:''):String(t.value).trim().slice(0,20);S[pc].hr[k]=Object.assign({},o,{[t.dataset.f]:v});save(pc);render();return}

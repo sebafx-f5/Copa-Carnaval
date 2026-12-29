@@ -7,6 +7,7 @@ const L='ABCD',PAIRS=[[0,1],[1,2],[2,0]];
 const MAX_NAME=30,MAX_PLAYER=40,MAX_LOGO_BYTES=5*1024*1024,MAX_LOGO_CHARS=100000;
 const BACKUP_FORMAT='copa-carnaval-backup',MAX_BACKUP_BYTES=15*1024*1024;
 const DIA_FECHA=['2026-12-26','2026-12-27','2026-12-28','2026-12-29','2026-12-30','2027-01-02'];
+const DIAS_LIBRES=['2026-12-31','2027-01-01'];
 const DESCENSO_MA=['Gato Lleno','Poco Pique'];
 const DIAS_SEM=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
 const fechaNombre=f=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(f);if(!m)return f;const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));return DIAS_SEM[d.getUTCDay()]+' '+(+m[3])+'/'+(+m[2])};
@@ -283,6 +284,7 @@ function renderHome(force){
  let inner;
  homeMatches=[];homeTitle=nom;
  if(!listo)inner='<p class="hmsg">Cargando los partidos…</p>';
+ else if(DIAS_LIBRES.includes(f))inner='<p class="hmsg big">NOS VEMOS EL SÁBADO 2</p>';
  else if(!ms.length)inner='<p class="hmsg">No hay partidos programados para esta fecha.</p>';
  else{
   homeMatches=ms;

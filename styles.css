@@ -128,7 +128,7 @@ nav .in{padding:0 16px;gap:22px}
 .homebox .tmc{color:#0C0C0C}
 .homebox .mu{color:#5B5600}
 .homebox .lg{background:#0C0C0C;color:var(--y);margin-right:4px}
-.hmsg{margin:10px 0 0;font-weight:600}
+.hmsg{margin:10px 0 0;font-weight:600}.hmsg.big{font:800 clamp(20px,5vw,28px) Montserrat,sans-serif;letter-spacing:.02em;margin-top:12px}
 body.solo-inicio nav,body.solo-inicio main,body.solo-inicio .track,body.solo-inicio .lab{display:none}
 @media(max-width:480px){
 .homebox{padding:18px 16px;margin-top:22px}

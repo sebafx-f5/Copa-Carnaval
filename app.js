@@ -148,7 +148,7 @@ function parts(c,id){
    const a=pd==='b'?1-i:i;return[slot(c,[i,2]),{i:6+a,l:null}]}
   if(c==='mb'&&(id==='fin1'||id==='fin2'))return id==='fin1'?[slot(c,[0,0]),slot(c,[1,1])]:[slot(c,[1,0]),slot(c,[0,1])];
   if(id[0]==='q')return manual(S[c].qf,+id[2]);
-  if(id[0]==='s')return manual(S[c].sf,+id[2]);
+  if(id[0]==='s'){if(c==='f'||c==='p'){const q=Array.isArray(S[c].sf)?S[c].sf[+id[2]]:null;return[0,1].map(s=>Array.isArray(q)&&Number.isInteger(q[s])?{i:q[s],l:null}:{i:null,l:'A definir'})}return manual(S[c].sf,+id[2])}
   return['sf0','sf1'].map((x,k)=>({i:win(c,x),l:'Ganador SF'+(k+1)}))}
 function win(c,id){
   const p=parts(c,id);if(p[0].i==null||p[1].i==null)return null;

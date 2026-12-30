@@ -220,7 +220,8 @@ function catView(c){
   }else{
    const sfH=[hrInfo(c,'sf0').h,hrInfo(c,'sf1').h].filter(Boolean).join(' y ');
    h+='<div class="col"><small>Semifinales, día 5'+(sfH?' · '+sfH:'')+'</small>'+koMatch(c,'sf0')+koMatch(c,'sf1')+'</div>';
-   h+='<div class="col"><small>Final, día 6</small>'+koMatch(c,'fin','',true)+champBox(c,'fin')+'</div>';
+   const finH=c==='ma'?hrInfo(c,'fin').h:'';
+   h+='<div class="col"><small>Final, día 6'+(finH?' · '+finH:'')+'</small>'+koMatch(c,'fin','',true)+champBox(c,'fin')+'</div>';
   }
   h+='</div></div>'+scorersView(c);return h}
 function calDays(){
@@ -332,6 +333,7 @@ function panelView(){
    const curA=pd==='a'?0:pd==='b'?1:-1,curB=pd==='a'?1:pd==='b'?0:-1;
    const opts=sel=>'<option value=""'+(sel<0?' selected':'')+'>Sin definir</option>'+asc.map((n,i)=>'<option value="'+i+'"'+(sel===i?' selected':'')+'>Ascenso '+(i+1)+' · '+esc(n)+'</option>').join('');
    h+='<h3 class="d">Sorteo de promoción</h3><div class="fm pds"><label class="dy">'+esc(gname(0))+'<select data-pd="0" aria-label="Rival del 3º Grupo A">'+opts(curA)+'</select></label><label class="dy">'+esc(gname(1))+'<select data-pd="1" aria-label="Rival del 3º Grupo B">'+opts(curB)+'</select></label></div>';
+   h+='<h3 class="d">Horarios de promoción</h3><p class="sub">Hora de cada partido de promoción. Cada cambio se guarda al instante.</p><div class="qfs" data-block="pr"><div class="qf"><div class="qfh"><span>Promoción 1</span><label class="dy">Hora <input type="time" value="'+hrInfo('mb','pr0').h+'" data-hr="pr0" data-f="h" aria-label="Hora Promoción 1"></label></div></div><div class="qf"><div class="qfh"><span>Promoción 2</span><label class="dy">Hora <input type="time" value="'+hrInfo('mb','pr1').h+'" data-hr="pr1" data-f="h" aria-label="Hora Promoción 2"></label></div></div></div>';
   }
   if(c!=='mb'){
    const block=(title,sub,kind,count,lab)=>{
@@ -349,6 +351,7 @@ function panelView(){
    const isMa=c==='ma',qn=isMa?4:2,catName=isMa?'Div I':c==='f'?'Femenino Libre':'Femenino Promocional';
    h+=block('Cuartos de final '+catName,'Carga manual de los '+(qn===4?'cuatro':'dos')+' cruces y sus horarios. Cada cambio se guarda al instante.','qf',qn,'CF');
    h+=block('Semifinales '+catName,'Carga manual de los dos cruces y sus horarios. Cada cambio se guarda al instante.','sf',2,'SF');
+   if(isMa)h+='<h3 class="d">Final Div I</h3><p class="sub">Hora del partido final. Cada cambio se guarda al instante.</p><div class="qfs" data-block="fin"><div class="qf"><div class="qfh"><span>Final</span><label class="dy">Hora <input type="time" value="'+hrInfo(c,'fin').h+'" data-hr="fin" data-f="h" aria-label="Hora Final"></label></div></div></div>';
   }
   h+='<h3 class="d">Equipos y logos</h3><input type="file" id="fi" accept="image/*" hidden><div class="tl">';
   T.forEach((n,i)=>h+='<div class="tr"><button class="up" data-up="'+i+'" aria-label="Subir logo">'+lg(c,i)+'</button><input class="nm" maxlength="'+MAX_NAME+'" data-n="'+i+'" value="'+esc(n)+'" aria-label="Nombre del equipo"></div>');
